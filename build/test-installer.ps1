@@ -27,4 +27,4 @@ $exe = Join-Path $env:ProgramFiles 'GtaviControl\GtaviControl.exe'
 if (-not (Test-Path $exe)) { throw "App não instalado em $exe" }
 
 & (Join-Path $PSScriptRoot 'smoke.ps1') -Exe $exe -ExpectDriver
-Write-Host 'Instalador OK: app + driver instalados e controle virtual conectado.'
+Write-Host 'Instalador OK: app + driver ViGEmBus instalados e funcionando.'
