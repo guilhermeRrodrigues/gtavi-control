@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>GtaviControl.App</RootNamespace>
+    <AssemblyName>GtaviControl</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Latência: GC de estação com coleta concorrente + PGO dinâmico. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>pt-BR;en</SatelliteResourceLanguages>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Evita ambiguidades entre WPF e WinForms (WinForms só é usado no ícone da bandeja). -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\CHECKLIST.md" LogicalName="GtaviControl.App.CHECKLIST.md" Link="Docs\CHECKLIST.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GtaviControl.Core\GtaviControl.Core.csproj" />
+    <ProjectReference Include="..\GtaviControl.Input\GtaviControl.Input.csproj" />
+    <ProjectReference Include="..\GtaviControl.Output\GtaviControl.Output.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,221 @@
+<Window x:Class="GtaviControl.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        xmlns:local="clr-namespace:GtaviControl.App"
+        Title="GtaviControl — teclado e mouse → controle Xbox (GTA VI)"
+        Width="1100" Height="760" MinWidth="900" MinHeight="600"
+        Background="{StaticResource BgBrush}"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <x:Array x:Key="BindTypes" Type="sys:String">
+            <sys:String>button</sys:String>
+            <sys:String>trigger</sys:String>
+            <sys:String>stick</sys:String>
+            <sys:String>stickScale</sys:String>
+            <sys:String>macro</sys:String>
+        </x:Array>
+        <x:Array x:Key="Sides" Type="sys:String">
+            <sys:String></sys:String>
+            <sys:String>left</sys:String>
+            <sys:String>right</sys:String>
+        </x:Array>
+        <Style x:Key="H1" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style x:Key="Dim" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+    </Window.Resources>
+
+    <TabControl x:Name="Tabs" Margin="10" Background="{StaticResource BgBrush}" BorderThickness="0">
+
+        <!-- ============================ STATUS ============================ -->
+        <TabItem Header="Status">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Background="{StaticResource BgBrush}">
+                <StackPanel Margin="12">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H1}" Text="Controle virtual" />
+                            <TextBlock x:Name="DriverText" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="DriverDownloadButton" Content="Baixar ViGEmBus 1.22" Click="DriverDownload_Click" />
+                                <Button x:Name="DriverRetryButton" Content="Tentar conectar de novo" Click="DriverRetry_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="ToggleButton" Grid.Column="0" Width="220" Height="64" FontSize="18" FontWeight="Bold" Click="Toggle_Click" />
+                            <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="FocusText" TextWrapping="Wrap" />
+                                <TextBlock x:Name="WarningText" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <TextBlock Text="Contexto: " VerticalAlignment="Center" />
+                                    <TextBlock x:Name="ContextText" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <StackPanel x:Name="ContextButtons" Orientation="Horizontal" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Dim}" Margin="0,6,0,0"
+                                           Text="Troca automática: F (soltar) entra/sai do veículo. Correção manual: F6 ou ` = A pé · F8 = Veículo · F7 = Aeronave. F12 liga/desliga." />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H1}" Text="Controle ao vivo" />
+                            <local:PadVisualizer x:Name="Visualizer" Height="250" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H1}" Text="Latência adicionada pelo app" />
+                            <TextBlock x:Name="LatencyText" FontFamily="Consolas" FontSize="14" />
+                            <TextBlock Style="{StaticResource Dim}" Margin="0,6,0,0"
+                                       Text="Tempo entre o app receber a tecla/mouse do Windows e o controle virtual ser atualizado. Meta: p99 abaixo de 1 ms. O jogo ainda lê o controle 1x por frame (isso não depende do app)." />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Zerar medição" Click="ResetLatency_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="AboutText" Style="{StaticResource Dim}" Margin="4,0,4,12" />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- ============================ BINDS ============================ -->
+        <TabItem Header="Binds">
+            <DockPanel Margin="8" Background="{StaticResource BgBrush}">
+                <StackPanel DockPanel.Dock="Top">
+                    <WrapPanel Margin="0,0,0,8">
+                        <TextBlock Text="Contexto: " VerticalAlignment="Center" />
+                        <ComboBox x:Name="BindContextCombo" Width="160" Margin="0,0,12,0" SelectionChanged="BindContext_Changed" DisplayMemberPath="Name" />
+                        <Button Content="🎯 Capturar tecla" Click="Capture_Click" ToolTip="Selecione uma linha e aperte a tecla/botão do mouse desejado" />
+                        <Button Content="+ Adicionar" Click="AddBind_Click" />
+                        <Button Content="− Remover" Click="RemoveBind_Click" />
+                        <Button Content="✔ Aplicar e salvar" Click="ApplyBinds_Click" FontWeight="Bold" />
+                        <Button Content="Desfazer alterações" Click="RevertBinds_Click" />
+                        <Button Content="Restaurar padrão" Click="RestoreDefault_Click" />
+                        <Button Content="Abrir pasta do perfil" Click="OpenProfileFolder_Click" />
+                        <Button Content="Recarregar arquivo" Click="ReloadFile_Click" ToolTip="Relê o JSON após editar macros/transições à mão" />
+                    </WrapPanel>
+                    <TextBlock x:Name="CaptureHint" Foreground="{StaticResource WarnBrush}" Margin="0,0,0,6" />
+                    <TextBlock Style="{StaticResource Dim}" Margin="0,0,0,8"
+                               Text="Tipos: button (botões, ex.: A, LB+X), trigger (left/right), stick (left/right + x/y entre -1 e 1), stickScale (ex.: 0.4 para andar), macro (nome definido no JSON). 'Quando' / 'Exceto' = só vale com outra tecla segurada / solta. Radial = mouse escolhe direção (roda de armas). Macros e transições ficam no arquivo JSON." />
+                </StackPanel>
+                <DataGrid x:Name="BindGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                          HeadersVisibility="Column" SelectionMode="Single" RowHeaderWidth="0"
+                          Background="{StaticResource PanelBrush}" RowBackground="#1E222B" AlternatingRowBackground="#232835"
+                          Foreground="#E6E8EE" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#2B3140" BorderThickness="0">
+                    <DataGrid.ColumnHeaderStyle>
+                        <Style TargetType="DataGridColumnHeader">
+                            <Setter Property="Background" Value="#2B3140" />
+                            <Setter Property="Foreground" Value="#E6E8EE" />
+                            <Setter Property="Padding" Value="6,4" />
+                        </Style>
+                    </DataGrid.ColumnHeaderStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Tecla" Binding="{Binding Key}" Width="110" />
+                        <DataGridComboBoxColumn Header="Tipo" SelectedItemBinding="{Binding Type}" ItemsSource="{StaticResource BindTypes}" Width="95" />
+                        <DataGridTextColumn Header="Botões" Binding="{Binding Buttons, TargetNullValue=''}" Width="110" />
+                        <DataGridComboBoxColumn Header="Gatilho" SelectedItemBinding="{Binding Trigger, TargetNullValue=''}" ItemsSource="{StaticResource Sides}" Width="70" />
+                        <DataGridComboBoxColumn Header="Analógico" SelectedItemBinding="{Binding Stick, TargetNullValue=''}" ItemsSource="{StaticResource Sides}" Width="80" />
+                        <DataGridTextColumn Header="X" Binding="{Binding X, TargetNullValue=''}" Width="45" />
+                        <DataGridTextColumn Header="Y" Binding="{Binding Y, TargetNullValue=''}" Width="45" />
+                        <DataGridTextColumn Header="Escala" Binding="{Binding Scale, TargetNullValue=''}" Width="55" />
+                        <DataGridTextColumn Header="Macro" Binding="{Binding Macro, TargetNullValue=''}" Width="110" />
+                        <DataGridTextColumn Header="Quando" Binding="{Binding When, TargetNullValue=''}" Width="90" />
+                        <DataGridTextColumn Header="Exceto" Binding="{Binding Unless, TargetNullValue=''}" Width="80" />
+                        <DataGridCheckBoxColumn Header="Radial" Binding="{Binding Radial}" Width="55" />
+                        <DataGridTextColumn Header="Descrição" Binding="{Binding Note, TargetNullValue=''}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </TabItem>
+
+        <!-- ============================ MOUSE ============================ -->
+        <TabItem Header="Mouse / Mira">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Background="{StaticResource BgBrush}">
+                <StackPanel Margin="12" MaxWidth="900" HorizontalAlignment="Left">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel x:Name="MousePanel">
+                            <TextBlock Style="{StaticResource H1}" Text="Mouse → analógico direito" />
+                            <TextBlock Style="{StaticResource Dim}" Margin="0,0,0,12"
+                                       Text="As mudanças valem na hora (pré-visualização). Clique em Salvar para gravar no perfil." />
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <Button Content="Salvar no perfil" Click="SaveMouse_Click" FontWeight="Bold" />
+                        <Button Content="Valores padrão" Click="DefaultMouse_Click" />
+                    </StackPanel>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H1}" Text="Calibração recomendada" />
+                            <TextBlock Style="{StaticResource Dim}" xml:space="preserve">1. No jogo: Configurações › Controle › Zona morta da mira = mínima, Curva de resposta = linear (ou "raw"), Sensibilidade = máxima, Suavização/aceleração = desligada se existir.
+2. Ative "Sempre ativo" em Opções só para calibrar e abra o jogo.
+3. Anti-deadzone: comece em 0. Mova o mouse BEM devagar e suba o valor até a câmera começar a girar no menor movimento. Esse é o ponto exato (normalmente 0,15–0,30).
+4. Escala total: ajuste até um movimento rápido do mouse girar a câmera na velocidade máxima do jogo.
+5. Sensibilidade X/Y: ajuste fino do gosto pessoal (Y costuma ficar um pouco menor que X).
+6. Janela: 4–8 ms. Menor = resposta mais imediata; maior = movimento mais estável em mouses de 1000 Hz+.
+7. Curva: 1,0 = linear (recomendado). Acima de 1 dá mais precisão em movimentos lentos.</TextBlock>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- ============================ OPÇÕES ============================ -->
+        <TabItem Header="Opções">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Background="{StaticResource BgBrush}">
+                <StackPanel Margin="12" MaxWidth="900" HorizontalAlignment="Left">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H1}" Text="Executáveis do jogo" />
+                            <TextBlock Style="{StaticResource Dim}" Margin="0,0,0,8"
+                                       Text="O mapeamento só funciona quando um destes programas está em foco (um por linha). O nome do executável do GTA VI de PC ainda não é oficial — confira no Gerenciador de Tarefas e ajuste aqui. O processo em foco aparece na aba Status." />
+                            <TextBox x:Name="ProcessNamesBox" AcceptsReturn="True" Height="130" FontFamily="Consolas" VerticalScrollBarVisibility="Auto" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H1}" Text="Comportamento" />
+                            <CheckBox x:Name="AlwaysActiveBox" Content="Sempre ativo (ignora o foco — só para testes/calibração; o teclado vira controle em qualquer janela)" />
+                            <CheckBox x:Name="ClipCursorBox" Content="Prender o cursor na janela do jogo enquanto ativo" />
+                            <CheckBox x:Name="SuppressKeysBox" Content="Bloquear as teclas mapeadas para o jogo/Windows (útil se o jogo também ler o teclado; usa hook de teclado)" />
+                            <CheckBox x:Name="ShowOverlayBox" Content="Mostrar indicador no canto da tela" />
+                            <CheckBox x:Name="StartMinimizedBox" Content="Iniciar minimizado na bandeja" />
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Content="Salvar opções" Click="SaveOptions_Click" FontWeight="Bold" />
+                                <Button Content="Abrir pasta de dados" Click="OpenDataFolder_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- ============================ CHECKLIST ============================ -->
+        <TabItem Header="Checklist de teste">
+            <TextBox x:Name="ChecklistBox" IsReadOnly="True" FontFamily="Consolas" FontSize="13" Margin="8"
+                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap"
+                     Background="{StaticResource PanelBrush}" Foreground="#E6E8EE" BorderThickness="0" Padding="12" />
+        </TabItem>
+    </TabControl>
+</Window>

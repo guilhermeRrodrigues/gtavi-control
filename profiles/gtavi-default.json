@@ -1,0 +1,160 @@
+{
+  "name": "GTA VI — Padrão (teclas estilo GTA V PC → esquema Default do Xbox)",
+  "version": 1,
+  "toggleKey": "F12",
+  "wheelPulseMs": 40,
+  "mouse": {
+    "sensitivityX": 1.0,
+    "sensitivityY": 1.0,
+    "antiDeadzone": 0.22,
+    "exponent": 1.0,
+    "windowMs": 6,
+    "fullScaleCountsPerMs": 8,
+    "invertY": false,
+    "radialSensitivity": 1.0
+  },
+  "contexts": [
+    {
+      "id": "onFoot",
+      "name": "A pé",
+      "mouse": "rightStick",
+      "bindings": [
+        { "key": "W", "type": "stick", "stick": "left", "x": 0, "y": 1, "note": "Mover para frente" },
+        { "key": "S", "type": "stick", "stick": "left", "x": 0, "y": -1, "note": "Mover para trás" },
+        { "key": "A", "type": "stick", "stick": "left", "x": -1, "y": 0, "note": "Mover para a esquerda" },
+        { "key": "D", "type": "stick", "stick": "left", "x": 1, "y": 0, "note": "Mover para a direita" },
+        { "key": "LAlt", "type": "stickScale", "scale": 0.4, "note": "Andar devagar (segurar)" },
+        { "key": "LShift", "type": "button", "buttons": "LS", "note": "Correr / nadar mais rápido" },
+        { "key": "Space", "type": "button", "buttons": "A", "note": "Pular, escalar, deslizar no capô, bloquear (segurar), esquivar, superfície, abrir paraquedas" },
+        { "key": "LCtrl", "type": "button", "buttons": "B", "note": "Agachar; segurar = sentar/encostar" },
+        { "key": "Q", "type": "button", "buttons": "RB", "note": "Cobertura; segurar = mergulhar fundo / render-se" },
+        { "key": "E", "type": "button", "buttons": "Y", "note": "Interagir (portas, itens), troca rápida de arma" },
+        { "key": "F", "type": "button", "buttons": "Y", "note": "Entrar no veículo (troca o contexto para Veículo ao soltar)" },
+        { "key": "R", "type": "button", "buttons": "X", "note": "Soco/chute; segurar = golpe forte, takedown, desvirar carro, porta-malas" },
+        { "key": "MouseLeft", "type": "trigger", "trigger": "right", "note": "Atirar / agarrar (segurar) / lançar granada / freio direito do paraquedas" },
+        { "key": "MouseRight", "type": "trigger", "trigger": "left", "note": "Mirar / travar alvo / interagir com pessoas / freio esquerdo do paraquedas" },
+        { "key": "MouseMiddle", "type": "button", "buttons": "RS", "note": "Zoom / arco de arremesso (com mira: inspecionar)" },
+        { "key": "C", "type": "button", "buttons": "RS", "note": "Olhar para trás (segurar)" },
+        { "key": "CapsLock", "type": "button", "buttons": "LS+RS", "note": "Focus (câmera lenta)" },
+        { "key": "Tab", "type": "button", "buttons": "LB", "radial": true, "note": "Toque = guardar arma; segurar = roda de armas (mouse escolhe o slot)" },
+        { "key": "G", "type": "button", "buttons": "RB", "note": "Segurar = arremesso rápido do último explosivo" },
+        { "key": "WheelUp", "type": "button", "buttons": "DPadUp", "when": "MouseRight", "note": "Zoom da luneta + (mirando)" },
+        { "key": "WheelDown", "type": "button", "buttons": "DPadDown", "when": "MouseRight", "note": "Zoom da luneta − (mirando)" },
+        { "key": "MouseX1", "type": "button", "buttons": "DPadLeft", "note": "Trocar ombro (mirando) / rádio (segurar)" },
+        { "key": "MouseX2", "type": "button", "buttons": "DPadRight", "note": "Detonar explosivos" },
+        { "key": "Up", "type": "button", "buttons": "DPadUp", "note": "Celular; segurar = WAiNK" },
+        { "key": "Down", "type": "button", "buttons": "DPadDown", "note": "HUD/objetivo; segurar = navegação rápida" },
+        { "key": "Left", "type": "button", "buttons": "DPadLeft", "note": "D-pad esquerda" },
+        { "key": "Right", "type": "button", "buttons": "DPadRight", "note": "D-pad direita" },
+        { "key": "Z", "type": "button", "buttons": "DPadDown", "note": "HUD/objetivo; segurar = navegação rápida" },
+        { "key": "T", "type": "button", "buttons": "DPadRight", "note": "Menu do parceiro (segurar)" },
+        { "key": "F2", "type": "macro", "macro": "trocarPersonagem", "note": "Trocar Jason/Lucia (D-pad→ segurado + RB)" },
+        { "key": "4", "type": "macro", "macro": "zombix", "note": "Usar Zombix (LB + X)" },
+        { "key": "5", "type": "macro", "macro": "adrenalina", "note": "Usar adrenalina (LB + Y)" },
+        { "key": "M", "type": "button", "buttons": "View", "note": "Mapa" },
+        { "key": "Escape", "type": "button", "buttons": "Menu", "note": "Pausa" },
+        { "key": "P", "type": "button", "buttons": "Menu", "note": "Pausa" }
+      ]
+    },
+    {
+      "id": "vehicle",
+      "name": "Veículo",
+      "mouse": "rightStick",
+      "bindings": [
+        { "key": "W", "type": "trigger", "trigger": "right", "note": "Acelerar / pedalar" },
+        { "key": "S", "type": "trigger", "trigger": "left", "note": "Frear / ré" },
+        { "key": "A", "type": "stick", "stick": "left", "x": -1, "y": 0, "note": "Virar à esquerda" },
+        { "key": "D", "type": "stick", "stick": "left", "x": 1, "y": 0, "note": "Virar à direita" },
+        { "key": "LShift", "type": "stick", "stick": "left", "x": 0, "y": 1, "note": "Inclinar para frente (moto/bike/no ar, stoppie)" },
+        { "key": "LCtrl", "type": "stick", "stick": "left", "x": 0, "y": -1, "note": "Inclinar para trás (empinar: W + Ctrl)" },
+        { "key": "Space", "type": "button", "buttons": "A", "note": "Freio de mão / sprint da bike" },
+        { "key": "E", "type": "button", "buttons": "LS", "note": "Buzina / nitro / campainha" },
+        { "key": "H", "type": "button", "buttons": "B", "note": "Faróis (toque); segurar = abaixar" },
+        { "key": "X", "type": "button", "buttons": "B", "note": "Abaixar (segurar)" },
+        { "key": "F", "type": "button", "buttons": "Y", "note": "Sair (volta para A pé); segurar = parar e sair; 2x = pular" },
+        { "key": "R", "type": "button", "buttons": "X", "note": "Bater com a porta / chutar" },
+        { "key": "MouseLeft", "type": "button", "buttons": "RB", "note": "Atirar do veículo" },
+        { "key": "MouseRight", "type": "button", "buttons": "LB", "note": "Sacar arma; segurar = arma do veículo" },
+        { "key": "Tab", "type": "button", "buttons": "LB", "note": "Sacar arma; segurar = arma do veículo" },
+        { "key": "C", "type": "button", "buttons": "RS", "note": "Olhar para trás (segurar) / gritar (toque)" },
+        { "key": "MouseMiddle", "type": "button", "buttons": "RS", "note": "Gritar / olhar para trás" },
+        { "key": "Q", "type": "button", "buttons": "DPadLeft", "note": "Menu do veículo / rádio (segurar)" },
+        { "key": "Left", "type": "button", "buttons": "DPadLeft", "note": "Seta esquerda" },
+        { "key": "Right", "type": "button", "buttons": "DPadRight", "note": "Seta direita" },
+        { "key": "Up", "type": "button", "buttons": "DPadUp", "note": "Celular; segurar = interagir" },
+        { "key": "Down", "type": "button", "buttons": "DPadDown", "note": "Info do veículo" },
+        { "key": "Z", "type": "button", "buttons": "DPadDown", "note": "Info do veículo; segurar = câmeras" },
+        { "key": "T", "type": "button", "buttons": "DPadRight", "note": "Menu do parceiro (segurar)" },
+        { "key": "F2", "type": "macro", "macro": "trocarPersonagem", "note": "Trocar Jason/Lucia (troca de banco)" },
+        { "key": "F5", "type": "macro", "macro": "autoDrive", "note": "Auto Drive (experimental, precisa de waypoint)" },
+        { "key": "M", "type": "button", "buttons": "View", "note": "Mapa" },
+        { "key": "Escape", "type": "button", "buttons": "Menu", "note": "Pausa" },
+        { "key": "P", "type": "button", "buttons": "Menu", "note": "Pausa" }
+      ]
+    },
+    {
+      "id": "aircraft",
+      "name": "Aeronave",
+      "mouse": "rightStick",
+      "bindings": [
+        { "key": "W", "type": "trigger", "trigger": "right", "note": "Acelerar / subir" },
+        { "key": "S", "type": "trigger", "trigger": "left", "note": "Desacelerar / descer" },
+        { "key": "A", "type": "button", "buttons": "X", "note": "Leme / girar à esquerda" },
+        { "key": "D", "type": "button", "buttons": "B", "note": "Leme / girar à direita" },
+        { "key": "Numpad8", "type": "stick", "stick": "left", "x": 0, "y": 1, "note": "Nariz para baixo" },
+        { "key": "Numpad5", "type": "stick", "stick": "left", "x": 0, "y": -1, "note": "Nariz para cima" },
+        { "key": "Numpad4", "type": "stick", "stick": "left", "x": -1, "y": 0, "note": "Rolar à esquerda" },
+        { "key": "Numpad6", "type": "stick", "stick": "left", "x": 1, "y": 0, "note": "Rolar à direita" },
+        { "key": "I", "type": "stick", "stick": "left", "x": 0, "y": 1, "note": "Nariz para baixo (sem numpad)" },
+        { "key": "K", "type": "stick", "stick": "left", "x": 0, "y": -1, "note": "Nariz para cima (sem numpad)" },
+        { "key": "J", "type": "stick", "stick": "left", "x": -1, "y": 0, "note": "Rolar à esquerda (sem numpad)" },
+        { "key": "L", "type": "stick", "stick": "left", "x": 1, "y": 0, "note": "Rolar à direita (sem numpad)" },
+        { "key": "G", "type": "button", "buttons": "LS", "note": "Trem de pouso" },
+        { "key": "MouseLeft", "type": "button", "buttons": "RB", "note": "Atirar (aeronave armada)" },
+        { "key": "Tab", "type": "button", "buttons": "LB", "note": "Escolher arma (segurar)" },
+        { "key": "MouseRight", "type": "button", "buttons": "LB", "note": "Escolher arma (segurar)" },
+        { "key": "F", "type": "button", "buttons": "Y", "note": "Sair (volta para A pé)" },
+        { "key": "Q", "type": "button", "buttons": "DPadLeft", "note": "Rádio (segurar)" },
+        { "key": "C", "type": "button", "buttons": "RS", "note": "Olhar para trás (segurar)" },
+        { "key": "Up", "type": "button", "buttons": "DPadUp", "note": "Celular" },
+        { "key": "Down", "type": "button", "buttons": "DPadDown", "note": "HUD" },
+        { "key": "Z", "type": "button", "buttons": "DPadDown", "note": "HUD" },
+        { "key": "M", "type": "button", "buttons": "View", "note": "Mapa" },
+        { "key": "Escape", "type": "button", "buttons": "Menu", "note": "Pausa" },
+        { "key": "P", "type": "button", "buttons": "Menu", "note": "Pausa" }
+      ]
+    }
+  ],
+  "transitions": [
+    { "from": "onFoot", "key": "F", "on": "release", "to": "vehicle", "cooldownMs": 1200 },
+    { "from": "vehicle", "key": "F", "on": "release", "to": "onFoot", "cooldownMs": 0 },
+    { "from": "aircraft", "key": "F", "on": "release", "to": "onFoot", "cooldownMs": 0 },
+    { "from": "*", "key": "Grave", "on": "press", "to": "onFoot" },
+    { "from": "*", "key": "F6", "on": "press", "to": "onFoot" },
+    { "from": "*", "key": "F8", "on": "press", "to": "vehicle" },
+    { "from": "*", "key": "F7", "on": "press", "to": "aircraft" }
+  ],
+  "macros": {
+    "trocarPersonagem": [
+      { "buttons": "DPadRight", "ms": 400 },
+      { "buttons": "DPadRight+RB", "ms": 150 },
+      { "buttons": "DPadRight", "ms": 50 }
+    ],
+    "zombix": [
+      { "buttons": "LB", "ms": 350 },
+      { "buttons": "LB+X", "ms": 120 },
+      { "buttons": "LB", "ms": 60 }
+    ],
+    "adrenalina": [
+      { "buttons": "LB", "ms": 350 },
+      { "buttons": "LB+Y", "ms": 120 },
+      { "buttons": "LB", "ms": 60 }
+    ],
+    "autoDrive": [
+      { "buttons": "DPadDown", "ms": 600 },
+      { "buttons": "DPadDown+Menu", "ms": 120 },
+      { "buttons": "", "ms": 250 },
+      { "buttons": "B", "ms": 1200 }
+    ]
+  }
+}

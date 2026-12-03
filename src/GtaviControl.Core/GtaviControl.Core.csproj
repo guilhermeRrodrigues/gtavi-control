@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>GtaviControl.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\profiles\gtavi-default.json" LogicalName="GtaviControl.Core.gtavi-default.json" Link="Profiles\gtavi-default.json" />
+  </ItemGroup>
+
+</Project>

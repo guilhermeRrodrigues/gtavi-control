@@ -1,0 +1,75 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Versão a partir da tag
+        id: ver
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart('v')
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Testes
+        run: dotnet test tests/GtaviControl.Core.Tests -c Release
+
+      - name: Publicar (win-x64, self-contained, arquivo único)
+        run: >
+          dotnet publish src/GtaviControl.App/GtaviControl.App.csproj -c Release -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:PublishReadyToRun=true
+          -p:DebugType=None
+          -p:Version=${{ steps.ver.outputs.version }}
+          -o publish
+
+      - name: Montar o zip
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $dir = "GtaviControl-v$v-win-x64"
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          Copy-Item publish/GtaviControl.exe $dir/
+          New-Item -ItemType Directory -Path "$dir/profiles" | Out-Null
+          Copy-Item profiles/gtavi-default.json "$dir/profiles/"
+          Copy-Item README.md, LICENSE, docs/CHECKLIST.md $dir/
+          Compress-Archive -Path "$dir/*" -DestinationPath "$dir.zip"
+          Get-FileHash "$dir.zip" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $dir.zip" } | Out-File -Encoding ascii "$dir.zip.sha256"
+
+      - name: Publicar release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: GtaviControl ${{ github.ref_name }}
+          files: |
+            GtaviControl-v${{ steps.ver.outputs.version }}-win-x64.zip
+            GtaviControl-v${{ steps.ver.outputs.version }}-win-x64.zip.sha256
+          body: |
+            ## GtaviControl ${{ github.ref_name }}
+
+            Teclado e mouse → controle Xbox virtual, com binds no estilo GTA V PC para o esquema Default do GTA VI.
+
+            ### Instalação
+            1. Instale o driver **ViGEmBus 1.22**: https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0 e reinicie o PC.
+            2. Baixe `GtaviControl-${{ github.ref_name }}-win-x64.zip`, extraia e abra `GtaviControl.exe` (não precisa instalar .NET).
+            3. Na aba **Opções**, confira o nome do executável do jogo.
+            4. Calibre a mira na aba **Mouse / Mira** e siga o `CHECKLIST.md`.
+
+            **F12** liga/desliga · **F** entra/sai do veículo · **F6/F8/F7** forçam A pé/Veículo/Aeronave.
+
+            Windows 10/11 x64. Recomendado para o modo história. Projeto independente, sem afiliação com a Rockstar Games/Take-Two.
