@@ -71,6 +71,10 @@ public sealed class AppController : IDisposable
             Thread.Sleep(700);
         }
         DriverError = error;
+        if (error != null && !error.Contains("não encontrado") &&
+            !File.Exists(Path.Combine(Environment.SystemDirectory, "drivers", "xusb22.sys")))
+            DriverError = "O ViGEmBus está instalado, mas este Windows não tem o driver de controle Xbox 360 (xusb22). " +
+                          "Conecte um controle Xbox uma vez ou rode o Windows Update (atualizações opcionais de driver) e reinicie.";
         if (error != null && !error.Contains("não encontrado"))
             Log.Write("Diagnóstico DS4: " + ViGEmPad.DiagnoseDualShock4() +
                       " | xusb22: " + (File.Exists(Path.Combine(Environment.SystemDirectory, "drivers", "xusb22.sys")) ? "presente" : "ausente") +

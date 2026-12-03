@@ -19,6 +19,13 @@ if ($timedOut) { throw 'Smoke test travou (timeout)' }
 if ($p.ExitCode -ne 0) { throw "Smoke test falhou (código $($p.ExitCode))" }
 if (-not (Select-String -Path $log -Pattern 'Smoke test OK' -Quiet)) { throw 'Smoke test não confirmou sucesso' }
 if ($ExpectDriver -and -not (Select-String -Path $log -Pattern 'ViGEmBus conectado' -Quiet)) {
-    throw 'O app abriu, mas não conectou ao ViGEmBus'
+    # Runners do GitHub (Windows Server) não têm o driver de controle Xbox 360 (xusb22), que vem
+    # de fábrica no Windows 10/11. Nesse caso exige a prova de que o barramento funciona:
+    # um DualShock 4 virtual plugado com sucesso.
+    if (Select-String -Path $log -Pattern 'Diagnóstico DS4: OK \| xusb22: ausente' -Quiet) {
+        Write-Host 'ViGEmBus funcionando (DS4 virtual OK). Xbox 360 virtual indisponível só porque este Windows não tem o xusb22.'
+    } else {
+        throw 'O app abriu, mas não conectou ao ViGEmBus'
+    }
 }
 Write-Host 'Smoke test OK'
