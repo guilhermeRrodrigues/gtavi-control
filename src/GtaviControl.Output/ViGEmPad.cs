@@ -35,10 +35,13 @@ public sealed class ViGEmPad : IVirtualPad
     public bool IsConnected { get; private set; }
 
     /// <summary>Tenta conectar ao driver. Retorna mensagem de erro amigável em caso de falha.</summary>
-    public static bool TryCreate(out ViGEmPad? pad, out string? error)
+    public static bool TryCreate(out ViGEmPad? pad, out string? error) => TryCreate(out pad, out error, out _);
+
+    public static bool TryCreate(out ViGEmPad? pad, out string? error, out string? detail)
     {
         pad = null;
         error = null;
+        detail = null;
         ViGEmClient? client = null;
         try
         {
@@ -49,20 +52,24 @@ public sealed class ViGEmPad : IVirtualPad
             pad = new ViGEmPad(client, x360) { IsConnected = true };
             return true;
         }
-        catch (VigemBusNotFoundException)
+        catch (VigemBusNotFoundException ex)
         {
+            detail = ex.ToString();
             error = "Driver ViGEmBus não encontrado. Instale o ViGEmBus 1.22 e reinicie o app.";
         }
-        catch (VigemBusAccessFailedException)
+        catch (VigemBusAccessFailedException ex)
         {
+            detail = ex.ToString();
             error = "Sem acesso ao driver ViGEmBus. Reinicie o PC após instalar o driver.";
         }
-        catch (VigemBusVersionMismatchException)
+        catch (VigemBusVersionMismatchException ex)
         {
+            detail = ex.ToString();
             error = "Versão do ViGEmBus incompatível. Instale o ViGEmBus 1.22.";
         }
         catch (Exception ex)
         {
+            detail = ex.ToString();
             error = "Falha ao criar o controle virtual: " + ex.Message;
         }
         client?.Dispose();

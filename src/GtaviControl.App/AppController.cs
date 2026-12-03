@@ -55,16 +55,22 @@ public sealed class AppController : IDisposable
     public bool ConnectDriver()
     {
         if (Pad.IsConnected) return true;
-        if (ViGEmPad.TryCreate(out var pad, out var error))
+        string? error = null;
+        for (int attempt = 1; attempt <= 3; attempt++)
         {
-            Pad = pad!;
-            DriverError = null;
-            _sink.Inner = Pad;
-            Log.Write("ViGEmBus conectado.");
-            return true;
+            if (ViGEmPad.TryCreate(out var pad, out error, out var detail))
+            {
+                Pad = pad!;
+                DriverError = null;
+                _sink.Inner = Pad;
+                Log.Write($"ViGEmBus conectado (tentativa {attempt}).");
+                return true;
+            }
+            Log.Write($"Tentativa {attempt}: {error}\n{detail}");
+            if (error != null && error.Contains("não encontrado")) break; // driver ausente: não adianta repetir
+            Thread.Sleep(700);
         }
         DriverError = error;
-        Log.Write(error ?? "Driver indisponível.");
         return false;
     }
 
