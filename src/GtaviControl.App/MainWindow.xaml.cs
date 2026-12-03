@@ -79,9 +79,10 @@ public partial class MainWindow : Window
         }
         else
         {
-            DriverText.Text = "❌ " + (_c.DriverError ?? "Driver não conectado.") +
-                              "\nBaixe o instalador do ViGEmBus 1.22, instale, reinicie o PC e clique em \"Tentar conectar de novo\".";
+            DriverText.Text = _driverStatus ?? ("❌ " + (_c.DriverError ?? "Driver não conectado.") +
+                              "\nClique em \"Instalar driver agora\". Se pedir, reinicie o PC e clique em \"Tentar conectar de novo\".");
             DriverDownloadButton.Visibility = Visibility.Visible;
+            DriverDownloadButton.IsEnabled = !_installingDriver;
             DriverRetryButton.Visibility = Visibility.Visible;
         }
 
@@ -132,7 +133,45 @@ public partial class MainWindow : Window
 
     private void Toggle_Click(object sender, RoutedEventArgs e) => _c.Toggle();
 
-    private void DriverDownload_Click(object sender, RoutedEventArgs e) => OpenUrl(ViGEmPad.DriverDownloadUrl);
+    private string? _driverStatus;
+    private bool _installingDriver;
+
+    private async void DriverDownload_Click(object sender, RoutedEventArgs e)
+    {
+        if (_installingDriver) return;
+        _installingDriver = true;
+        try
+        {
+            var progress = new Progress<string>(s => _driverStatus = "⏳ " + s);
+            int code = await DriverInstaller.InstallAsync(progress);
+            _driverStatus = "⏳ Conectando ao driver…";
+            await Task.Delay(1500);
+            bool ok = _c.ConnectDriver();
+            _driverStatus = null;
+            if (ok)
+                MessageBox.Show("Driver ViGEmBus instalado e controle virtual conectado.", "GtaviControl",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            else if (code is 3010 or 1641)
+                MessageBox.Show("Driver instalado. Reinicie o PC para terminar e abra o GtaviControl de novo.", "GtaviControl",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            else
+                MessageBox.Show($"O instalador terminou (código {code}), mas o driver ainda não respondeu.\n" +
+                                "Reinicie o PC e clique em \"Tentar conectar de novo\".\n\nInstalação manual: " + ViGEmPad.DriverDownloadUrl,
+                    "GtaviControl", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        catch (Exception ex)
+        {
+            _driverStatus = null;
+            Log.Write("Falha ao instalar ViGEmBus: " + ex);
+            if (MessageBox.Show(ex.Message + "\n\nAbrir a página de download para instalar manualmente?", "GtaviControl",
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                OpenUrl(ViGEmPad.DriverDownloadUrl);
+        }
+        finally
+        {
+            _installingDriver = false;
+        }
+    }
 
     private void DriverRetry_Click(object sender, RoutedEventArgs e)
     {

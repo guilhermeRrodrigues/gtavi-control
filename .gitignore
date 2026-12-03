@@ -486,3 +486,5 @@ publish/
 artifacts/
 *.zip
 .DS_Store
+out/
+installer/deps/

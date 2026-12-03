@@ -9,11 +9,15 @@ O app cria um **controle Xbox virtual** (via ViGEmBus) e traduz suas teclas e o 
 
 ## Instalação
 
-1. **Driver:** instale o **ViGEmBus 1.22** → <https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0> (instalador `.exe` da release) e **reinicie o PC**.
-2. Baixe o zip da última [release](../../releases), extraia e abra o **`GtaviControl.exe`**. Não precisa instalar o .NET.
+1. Baixe **`GtaviControl-Setup-vX.Y.Z.exe`** na última [release](../../releases) e execute.
+   - O instalador coloca o app em *Arquivos de Programas*, cria atalhos e **instala o driver ViGEmBus 1.22 automaticamente** se ele ainda não estiver no PC.
+   - Se o Windows pedir, reinicie o PC.
+2. Abra o **GtaviControl**. A aba **Status** deve mostrar "✅ Conectado".
 3. Na aba **Opções**, confira o **nome do executável do jogo**. Ele ainda não é oficial: veja no Gerenciador de Tarefas com o jogo aberto.
 4. Calibre a mira na aba **Mouse / Mira**.
 5. Siga a aba **Checklist de teste** (ou [`docs/CHECKLIST.md`](docs/CHECKLIST.md)).
+
+**Versão portátil (zip):** extraia e abra o `GtaviControl.exe`. Se faltar o driver, clique em **Instalar driver agora** na aba Status. O instalador do driver vem na pasta `drivers`.
 
 Requisitos: Windows 10/11 x64. Se o jogo rodar como administrador, abra o GtaviControl como administrador também.
 
@@ -105,7 +109,7 @@ O mouse vira o analógico direito, e o jogo trata o analógico como velocidade. 
 
 ## Avisos
 - **Use no modo história.** No modo online, controles virtuais podem ser detectados pelo anti-cheat.
-- O ViGEmBus foi descontinuado pelo autor em 2023, mas a versão 1.22 continua funcionando no Windows 10/11.
+- O ViGEmBus foi descontinuado pelo autor em 2023, mas a versão 1.22 continua funcionando no Windows 10/11. O driver é © Nefarius Software Solutions e.U., licença BSD-3-Clause (incluída em `licenses/`). Ele não é removido ao desinstalar o app.
 - Projeto independente, **sem afiliação com a Rockstar Games/Take-Two**.
 
 ## Desenvolvimento
@@ -124,6 +128,6 @@ dotnet test tests/GtaviControl.Core.Tests
 dotnet publish src/GtaviControl.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
-Para publicar uma release, crie uma tag `vX.Y.Z` e faça push dela. O GitHub Actions gera o zip.
+Para publicar uma release, crie uma tag `vX.Y.Z` e faça push dela. O GitHub Actions gera o instalador (Inno Setup + ViGEmBus) e o zip, testa a instalação de verdade num Windows limpo e publica.
 
 Licença: MIT.

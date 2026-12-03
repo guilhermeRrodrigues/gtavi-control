@@ -24,15 +24,19 @@ jobs:
       - name: Test
         run: dotnet test tests/GtaviControl.Core.Tests -c Release --no-build --verbosity normal
 
-      - name: Smoke test da interface (abre o app no Windows e fecha)
+      - name: Smoke test da interface (sem driver)
         shell: pwsh
-        run: |
-          $exe = Resolve-Path "src/GtaviControl.App/bin/Release/net10.0-windows/GtaviControl.exe"
-          $p = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -PassThru
-          $null = $p.Handle
-          if (-not $p.WaitForExit(120000)) { $p.Kill(); $timedOut = $true }
-          $log = Join-Path $env:APPDATA 'GtaviControl\log.txt'
-          if (Test-Path $log) { Get-Content $log }
-          if ($timedOut) { throw 'Smoke test travou (timeout)' }
-          if ($p.ExitCode -ne 0) { throw "Smoke test falhou (código $($p.ExitCode))" }
-          if (-not (Select-String -Path $log -Pattern 'Smoke test OK' -Quiet)) { throw 'Smoke test não confirmou sucesso' }
+        run: ./build/smoke.ps1 -Exe src/GtaviControl.App/bin/Release/net10.0-windows/GtaviControl.exe
+
+      - name: Gerar instalador e zip
+        shell: pwsh
+        run: ./build/package.ps1 -Version 0.0.0
+
+      - name: Testar instalador (app + driver ViGEmBus + controle virtual)
+        shell: pwsh
+        run: ./build/test-installer.ps1 -Version 0.0.0
+
+      - name: Log do instalador
+        if: always()
+        shell: pwsh
+        run: if (Test-Path out/setup-test.log) { Get-Content out/setup-test.log -Tail 80 }

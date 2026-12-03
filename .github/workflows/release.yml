@@ -27,64 +27,37 @@ jobs:
       - name: Testes
         run: dotnet test tests/GtaviControl.Core.Tests -c Release
 
-      - name: Publicar (win-x64, self-contained, arquivo único)
-        run: >
-          dotnet publish src/GtaviControl.App/GtaviControl.App.csproj -c Release -r win-x64
-          --self-contained true
-          -p:PublishSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:EnableCompressionInSingleFile=true
-          -p:PublishReadyToRun=true
-          -p:DebugType=None
-          -p:Version=${{ steps.ver.outputs.version }}
-          -o publish
-
-      - name: Smoke test da interface (abre o app no Windows e fecha)
+      - name: Gerar instalador e zip
         shell: pwsh
-        run: |
-          $exe = Resolve-Path "publish/GtaviControl.exe"
-          $p = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -PassThru
-          $null = $p.Handle
-          if (-not $p.WaitForExit(120000)) { $p.Kill(); $timedOut = $true }
-          $log = Join-Path $env:APPDATA 'GtaviControl\log.txt'
-          if (Test-Path $log) { Get-Content $log }
-          if ($timedOut) { throw 'Smoke test travou (timeout)' }
-          if ($p.ExitCode -ne 0) { throw "Smoke test falhou (código $($p.ExitCode))" }
-          if (-not (Select-String -Path $log -Pattern 'Smoke test OK' -Quiet)) { throw 'Smoke test não confirmou sucesso' }
+        run: ./build/package.ps1 -Version ${{ steps.ver.outputs.version }}
 
-      - name: Montar o zip
+      - name: Smoke test do exe publicado (sem driver)
         shell: pwsh
-        run: |
-          $v = "${{ steps.ver.outputs.version }}"
-          $dir = "GtaviControl-v$v-win-x64"
-          New-Item -ItemType Directory -Path $dir | Out-Null
-          Copy-Item publish/GtaviControl.exe $dir/
-          New-Item -ItemType Directory -Path "$dir/profiles" | Out-Null
-          Copy-Item profiles/gtavi-default.json "$dir/profiles/"
-          Copy-Item README.md, LICENSE, docs/CHECKLIST.md $dir/
-          Compress-Archive -Path "$dir/*" -DestinationPath "$dir.zip"
-          $hash = (Get-FileHash "$dir.zip" -Algorithm SHA256).Hash.ToLower()
-          # LF no fim da linha para `sha256sum -c` / `shasum -c` funcionarem em qualquer SO.
-          [IO.File]::WriteAllText("$PWD/$dir.zip.sha256", "$hash  $dir.zip`n")
+        run: ./build/smoke.ps1 -Exe publish/GtaviControl.exe
+
+      - name: Testar instalador (app + driver ViGEmBus + controle virtual)
+        shell: pwsh
+        run: ./build/test-installer.ps1 -Version ${{ steps.ver.outputs.version }}
 
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
           name: GtaviControl ${{ github.ref_name }}
           files: |
-            GtaviControl-v${{ steps.ver.outputs.version }}-win-x64.zip
-            GtaviControl-v${{ steps.ver.outputs.version }}-win-x64.zip.sha256
+            out/GtaviControl-Setup-v${{ steps.ver.outputs.version }}.exe
+            out/GtaviControl-v${{ steps.ver.outputs.version }}-win-x64.zip
+            out/SHA256SUMS.txt
           body: |
             ## GtaviControl ${{ github.ref_name }}
 
             Teclado e mouse → controle Xbox virtual, com binds no estilo GTA V PC para o esquema Default do GTA VI.
 
-            ### Instalação
-            1. Instale o driver **ViGEmBus 1.22**: https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0 e reinicie o PC.
-            2. Baixe `GtaviControl-${{ github.ref_name }}-win-x64.zip`, extraia e abra `GtaviControl.exe` (não precisa instalar .NET).
-            3. Na aba **Opções**, confira o nome do executável do jogo.
-            4. Calibre a mira na aba **Mouse / Mira** e siga o `CHECKLIST.md`.
+            ### Instalação (recomendado)
+            Baixe **`GtaviControl-Setup-${{ github.ref_name }}.exe`** e execute. O instalador coloca o app e **instala o driver ViGEmBus 1.22 automaticamente** (se ainda não estiver instalado). Se o Windows pedir, reinicie o PC.
+
+            ### Versão portátil
+            `GtaviControl-${{ github.ref_name }}-win-x64.zip`: extraia e abra `GtaviControl.exe`. Se faltar o driver, clique em **Instalar driver agora** na aba Status (o instalador do driver já vem na pasta `drivers`).
 
             **F12** liga/desliga · **F** entra/sai do veículo · **F6/F8/F7** forçam A pé/Veículo/Aeronave.
 
-            Windows 10/11 x64. Recomendado para o modo história. Projeto independente, sem afiliação com a Rockstar Games/Take-Two.
+            Windows 10/11 x64. Recomendado para o modo história. Projeto independente, sem afiliação com a Rockstar Games/Take-Two. ViGEmBus © Nefarius Software Solutions e.U. (licença BSD-3-Clause, incluída).
