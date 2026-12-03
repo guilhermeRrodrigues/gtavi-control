@@ -136,7 +136,12 @@ public partial class App : Application
             {
                 tabs.SelectedIndex = i;
                 _main.UpdateLayout();
-                Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+                // Espera o layout assíncrono (ex.: larguras das colunas do DataGrid) terminar.
+                for (int k = 0; k < 3; k++)
+                {
+                    Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                    _main.UpdateLayout();
+                }
                 if (!string.IsNullOrEmpty(shots)) SaveScreenshot(_main, System.IO.Path.Combine(shots, $"tab{i}.png"));
             }
             _overlay?.SetStatus(true, true, "teste");

@@ -137,7 +137,7 @@
                                Text="Tipos: button (botões, ex.: A, LB+X), trigger (left/right), stick (left/right + x/y entre -1 e 1), stickScale (ex.: 0.4 para andar), macro (nome definido no JSON). 'Quando' / 'Exceto' = só vale com outra tecla segurada / solta. Radial = mouse escolhe direção (roda de armas). Macros e transições ficam no arquivo JSON." />
                 </StackPanel>
                 <DataGrid x:Name="BindGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                          HeadersVisibility="Column" SelectionMode="Single" RowHeaderWidth="0"
+                          HeadersVisibility="Column" SelectionMode="Single" RowHeaderWidth="0" ColumnWidth="SizeToHeader" MinColumnWidth="40" HorizontalScrollBarVisibility="Auto"
                           Background="{StaticResource PanelBrush}" RowBackground="#1E222B" AlternatingRowBackground="#232835"
                           Foreground="#E6E8EE" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#2B3140" BorderThickness="0">
                     <DataGrid.ColumnHeaderStyle>
@@ -148,19 +148,19 @@
                         </Style>
                     </DataGrid.ColumnHeaderStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Tecla" Binding="{Binding Key}" Width="110" />
-                        <DataGridComboBoxColumn Header="Tipo" SelectedItemBinding="{Binding Type}" ItemsSource="{StaticResource BindTypes}" Width="95" />
-                        <DataGridTextColumn Header="Botões" Binding="{Binding Buttons, TargetNullValue=''}" Width="110" />
-                        <DataGridComboBoxColumn Header="Gatilho" SelectedItemBinding="{Binding Trigger, TargetNullValue=''}" ItemsSource="{StaticResource Sides}" Width="70" />
-                        <DataGridComboBoxColumn Header="Analógico" SelectedItemBinding="{Binding Stick, TargetNullValue=''}" ItemsSource="{StaticResource Sides}" Width="80" />
-                        <DataGridTextColumn Header="X" Binding="{Binding X, TargetNullValue=''}" Width="45" />
-                        <DataGridTextColumn Header="Y" Binding="{Binding Y, TargetNullValue=''}" Width="45" />
-                        <DataGridTextColumn Header="Escala" Binding="{Binding Scale, TargetNullValue=''}" Width="55" />
-                        <DataGridTextColumn Header="Macro" Binding="{Binding Macro, TargetNullValue=''}" Width="110" />
-                        <DataGridTextColumn Header="Quando" Binding="{Binding When, TargetNullValue=''}" Width="90" />
-                        <DataGridTextColumn Header="Exceto" Binding="{Binding Unless, TargetNullValue=''}" Width="80" />
-                        <DataGridCheckBoxColumn Header="Radial" Binding="{Binding Radial}" Width="55" />
-                        <DataGridTextColumn Header="Descrição" Binding="{Binding Note, TargetNullValue=''}" Width="*" />
+                        <DataGridTextColumn Header="Tecla" Binding="{Binding Key}" Width="110" MinWidth="110" />
+                        <DataGridComboBoxColumn Header="Tipo" SelectedItemBinding="{Binding Type}" ItemsSource="{StaticResource BindTypes}" Width="95" MinWidth="95" />
+                        <DataGridTextColumn Header="Botões" Binding="{Binding Buttons, TargetNullValue=''}" Width="110" MinWidth="110" />
+                        <DataGridComboBoxColumn Header="Gatilho" SelectedItemBinding="{Binding Trigger, TargetNullValue=''}" ItemsSource="{StaticResource Sides}" Width="70" MinWidth="70" />
+                        <DataGridComboBoxColumn Header="Analógico" SelectedItemBinding="{Binding Stick, TargetNullValue=''}" ItemsSource="{StaticResource Sides}" Width="80" MinWidth="80" />
+                        <DataGridTextColumn Header="X" Binding="{Binding X, TargetNullValue=''}" Width="45" MinWidth="45" />
+                        <DataGridTextColumn Header="Y" Binding="{Binding Y, TargetNullValue=''}" Width="45" MinWidth="45" />
+                        <DataGridTextColumn Header="Escala" Binding="{Binding Scale, TargetNullValue=''}" Width="55" MinWidth="55" />
+                        <DataGridTextColumn Header="Macro" Binding="{Binding Macro, TargetNullValue=''}" Width="110" MinWidth="110" />
+                        <DataGridTextColumn Header="Quando" Binding="{Binding When, TargetNullValue=''}" Width="90" MinWidth="90" />
+                        <DataGridTextColumn Header="Exceto" Binding="{Binding Unless, TargetNullValue=''}" Width="80" MinWidth="80" />
+                        <DataGridCheckBoxColumn Header="Radial" Binding="{Binding Radial}" Width="55" MinWidth="55" />
+                        <DataGridTextColumn Header="Descrição" Binding="{Binding Note, TargetNullValue=''}" Width="*" MinWidth="200" />
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>
