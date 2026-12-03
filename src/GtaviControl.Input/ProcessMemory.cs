@@ -103,8 +103,9 @@ public sealed unsafe class ProcessMemory : IMemorySource, IDisposable
         if (_handle == IntPtr.Zero || buffer.Length == 0) return 0;
         fixed (byte* p = buffer)
         {
-            bool ok = ReadProcessMemory(_handle, (IntPtr)(long)address, p, (UIntPtr)(uint)buffer.Length, out var read);
-            return ok ? (int)(ulong)read : 0;
+            // Em falha parcial (ERROR_PARTIAL_COPY) "read" ainda diz quantos bytes vieram.
+            ReadProcessMemory(_handle, (IntPtr)(long)address, p, (UIntPtr)(uint)buffer.Length, out var read);
+            return (int)Math.Min((ulong)buffer.Length, (ulong)read);
         }
     }
 

@@ -70,6 +70,8 @@ public sealed class StateScanner : IDisposable
     /// <summary>Bytes de memória que ficaram de fora da cópia por causa de <see cref="MaxTotalBytes"/>.</summary>
     public long SkippedBytes { get; private set; }
     public bool CandidateLimitHit { get; private set; }
+    /// <summary>Páginas que não puderam ser relidas na segunda amostra (memória liberada).</summary>
+    public int PartialChunks { get; private set; }
     /// <summary>Progresso da amostra em andamento (0–1), legível de outra thread.</summary>
     public double Progress => Volatile.Read(ref _progress);
     public bool HasCandidates => _hasCandidates;
@@ -195,8 +197,20 @@ public sealed class StateScanner : IDisposable
                     file.ReadExactly(a, 0, len);
                     done += len;
                     Volatile.Write(ref _progress, (double)done / total);
-                    if (_mem.Read(r.Base + (ulong)off, b.AsSpan(0, len)) < len) continue; // região liberada
-                    Compare(a.AsSpan(0, len), b.AsSpan(0, len), r.Base + (ulong)off, r.IsStatic, state);
+                    ulong chunkAddr = r.Base + (ulong)off;
+                    int n = Math.Max(0, _mem.Read(chunkAddr, b.AsSpan(0, len)));
+                    if (n >= len)
+                    {
+                        Compare(a.AsSpan(0, len), b.AsSpan(0, len), chunkAddr, r.IsStatic, state);
+                        continue;
+                    }
+                    // Parte do bloco foi liberada/mudou de proteção: aproveita página por página o que ainda dá para ler.
+                    for (int pg = 0; pg < len; pg += PageSize)
+                    {
+                        int plen = Math.Min(PageSize, len - pg);
+                        if (pg + plen > n && _mem.Read(chunkAddr + (ulong)pg, b.AsSpan(pg, plen)) < plen) { PartialChunks++; continue; }
+                        Compare(a.AsSpan(pg, plen), b.AsSpan(pg, plen), chunkAddr + (ulong)pg, r.IsStatic, state);
+                    }
                 }
             }
         }

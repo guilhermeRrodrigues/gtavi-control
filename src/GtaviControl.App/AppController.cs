@@ -461,14 +461,19 @@ public sealed class AppController : IDisposable
             if (!ok) throw new InvalidOperationException("StartCalibration: " + msg);
             var sc = _scanner!;
             int[] states = [StateScanner.OnFoot, StateScanner.Vehicle, StateScanner.OnFoot, StateScanner.Vehicle, StateScanner.OnFoot];
+            ulong addr = (ulong)flag;
+            var trace = new List<string>();
             foreach (int st in states)
             {
                 *flag = st == StateScanner.OnFoot ? (byte)0 : (byte)1;
                 sc.Sample(st);
+                trace.Add($"{StateScanner.StateIds[st]}: {sc.CandidateCount} cand., {sc.LastScannedBytes / (1024 * 1024)} MB, byte {(sc.HasCandidates ? (sc.Contains(addr) ? "presente" : "AUSENTE") : "-")}");
             }
-            ulong addr = (ulong)flag;
             if (!sc.Contains(addr))
-                throw new InvalidOperationException($"o byte de teste não foi encontrado ({sc.CandidateCount} candidatos, limite atingido = {sc.CandidateLimitHit})");
+                throw new InvalidOperationException($"o byte de teste 0x{addr:X} não foi encontrado (limite atingido = {sc.CandidateLimitHit}, páginas perdidas = {sc.PartialChunks}; " +
+                                                    $"regiões: {string.Join(", ", _scanMem!.GetRegions().Where(r => addr >= r.Base && addr < r.Base + (ulong)r.Size).Select(r => $"0x{r.Base:X}+{r.Size}"))}) — " +
+                                                    string.Join(" | ", trace));
+            Log.Write("Autoteste da detecção: " + string.Join(" | ", trace) + $" | páginas perdidas = {sc.PartialChunks}");
             var mem = _scanMem!;
             int staticRegions = mem.GetRegions().Count(r => r.IsStatic);
             if (mem.StaticBase == 0 || staticRegions == 0)

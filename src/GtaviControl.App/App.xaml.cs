@@ -150,7 +150,9 @@ public partial class App : Application
             _controller.ClearTarget();
             _controller.ToggleFocusCountdown();
             _controller.CancelFocusCountdown();
-            Log.Write("Detecção (autoteste) OK — " + _controller.RunDetectionSelfTest());
+            // 3 rodadas: pega falhas intermitentes (memória do próprio processo mudando durante a busca).
+            for (int i = 1; i <= 3; i++)
+                Log.Write($"Detecção (autoteste) OK [{i}/3] — " + _controller.RunDetectionSelfTest());
             Console.WriteLine("SMOKE TEST OK");
             Log.Write("Smoke test OK");
             ExitApp();
