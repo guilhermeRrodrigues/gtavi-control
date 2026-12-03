@@ -22,6 +22,8 @@ public sealed class AppSettings
     public bool ShowOverlay { get; set; } = true;
     public bool StartMinimized { get; set; }
     public string ProfileFile { get; set; } = "gtavi-default.json";
+    /// <summary>Byte da memória do jogo que indica a pé / veículo (aba Detecção). null = desligada.</summary>
+    public DetectionConfig? Detection { get; set; }
 
     public static string DataDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GtaviControl");

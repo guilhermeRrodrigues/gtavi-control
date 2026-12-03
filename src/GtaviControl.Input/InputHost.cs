@@ -80,6 +80,30 @@ public sealed unsafe class InputHost : IDisposable
     public bool HasTarget => _targetHwnd != IntPtr.Zero;
     /// <summary>Descrição da janela-alvo ("Jogo.exe — Título").</summary>
     public string TargetDescription => _targetDescription;
+    /// <summary>Processo da janela-alvo (0 = sem alvo).</summary>
+    public int TargetProcessId => (int)_targetPid;
+
+    /// <summary>
+    /// Calibração da detecção: F9 (a pé), F10 (veículo) e F11 (aeronave) deixam de ir para o mapeamento e
+    /// disparam <see cref="CalibrationKey"/> (na thread de entrada — o assinante deve só repassar para a UI).
+    /// </summary>
+    public bool CalibrationKeysEnabled { get => _calibrationKeys; set => _calibrationKeys = value; }
+    private volatile bool _calibrationKeys;
+    public event Action<int>? CalibrationKey;
+    private readonly bool[] _calDown = new bool[3];
+
+    /// <summary>Trata F9/F10/F11 durante a calibração. Retorna true se a tecla foi consumida.</summary>
+    private bool HandleCalibrationKey(int key, bool up)
+    {
+        if (!_calibrationKeys) return false;
+        int state = key switch { 0x78 => 0, 0x79 => 1, 0x7A => 2, _ => -1 }; // F9, F10, F11
+        if (state < 0) return false;
+        if (up) { _calDown[state] = false; return true; }
+        if (_calDown[state]) return true; // repetição automática
+        _calDown[state] = true;
+        try { CalibrationKey?.Invoke(state); } catch { }
+        return true;
+    }
 
     /// <summary>Informações da janela em foco agora (qualquer thread).</summary>
     public static WindowInfo GetForegroundInfo()
@@ -296,6 +320,7 @@ public sealed unsafe class InputHost : IDisposable
 
     private void DeliverKey(int key, bool up, long start)
     {
+        if (HandleCalibrationKey(key, up)) return;
         long before = _engine.SubmitCount;
         if (up) _engine.KeyUp(key, start); else _engine.KeyDown(key, start);
         RecordIfSubmitted(before, start);
@@ -318,6 +343,7 @@ public sealed unsafe class InputHost : IDisposable
             long start = Stopwatch.GetTimestamp();
             int key = InputKeys.Normalize((int)k->vkCode, (int)k->scanCode, (k->flags & LLKHF_EXTENDED) != 0);
             bool up = (k->flags & LLKHF_UP) != 0;
+            if (HandleCalibrationKey(key, up)) return (IntPtr)1;
             _engine.Flush(start);
             DeliverKey(key, up, start);
             if (_engine.Effective && _engine.IsMapped(key)) return (IntPtr)1; // bloqueia

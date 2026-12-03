@@ -28,6 +28,8 @@ public sealed class AppController : IDisposable
     public MapperEngine Engine { get; private set; } = null!;
     public InputHost Host { get; private set; } = null!;
     public LatencyHistogram Latency { get; } = new();
+    public ContextWatcher Watcher { get; private set; } = null!;
+    private Dispatcher _dispatcher = null!;
 
     public string ProfilePath => Path.Combine(AppSettings.ProfilesDir, Settings.ProfileFile);
 
@@ -37,10 +39,21 @@ public sealed class AppController : IDisposable
         LoadProfileFromDisk();
         ConnectDriver();
 
+        _dispatcher = Dispatcher.CurrentDispatcher;
         Engine = new MapperEngine(Profile, _sink);
         Host = new InputHost(Engine, HostOptions(), Latency);
+        WireHost();
         Host.Start();
         if (Host.StartError != null) Log.Write("Falha ao iniciar entrada: " + Host.StartError);
+
+        Watcher = new ContextWatcher(Engine, () => Host.Wake());
+        Watcher.Configure(Settings.Detection);
+    }
+
+    private void WireHost()
+    {
+        Host.CalibrationKey += state => _dispatcher.BeginInvoke(() => _ = TakeSampleAsync(state));
+        Host.CalibrationKeysEnabled = _scanner != null;
     }
 
     private InputHostOptions HostOptions() => new()
@@ -261,6 +274,7 @@ public sealed class AppController : IDisposable
         {
             Host.Stop();
             Host = new InputHost(Engine, HostOptions(), Latency);
+            WireHost();
             Host.Start();
         }
         else
@@ -269,8 +283,216 @@ public sealed class AppController : IDisposable
         }
     }
 
+    // ---------------- Detecção pela memória do jogo ----------------
+
+    private StateScanner? _scanner;
+    private ProcessMemory? _scanMem;
+    private CancellationTokenSource? _scanCts;
+
+    /// <summary>Calibração em andamento?</summary>
+    public bool Calibrating => _scanner != null;
+    /// <summary>Lendo a memória agora (amostra em andamento)?</summary>
+    public bool Sampling { get; private set; }
+    public StateScanner? Scanner => _scanner;
+    public string CalibrationTarget => _scanMem == null ? "" : $"{_scanMem.ProcessName} (PID {_scanMem.ProcessId})";
+    public string CalibrationStatus { get; private set; } = "";
+    public bool CalibrationStatusIsError { get; private set; }
+    /// <summary>Disparado na thread da UI quando a calibração ou a detecção mudam.</summary>
+    public event Action? DetectionChanged;
+
+    /// <summary>Processo do jogo: alvo do "Focar" ou um executável da lista que esteja aberto.</summary>
+    private int FindGameProcess()
+    {
+        if (Host.TargetProcessId != 0) return Host.TargetProcessId;
+        foreach (var n in Settings.ProcessNames)
+        {
+            var name = Path.GetFileNameWithoutExtension(n.Trim());
+            if (name.Length == 0) continue;
+            var procs = System.Diagnostics.Process.GetProcessesByName(name);
+            try { if (procs.Length > 0) return procs[0].Id; }
+            finally { foreach (var p in procs) p.Dispose(); }
+        }
+        return 0;
+    }
+
+    public (bool Ok, string Message) StartCalibration(int pid = 0)
+    {
+        if (Sampling) return (false, "Aguarde a amostra atual terminar.");
+        StopCalibration();
+        if (pid == 0) pid = FindGameProcess();
+        if (pid == 0)
+            return (false, "Jogo não encontrado. Abra o jogo e use \"🎯 Focar\" (aba Status) antes de calibrar.");
+        if (pid == Environment.ProcessId && !App.IsSmokeTest)
+            return (false, "O alvo é o próprio GtaviControl. Use \"🎯 Focar\" no jogo antes de calibrar.");
+        try
+        {
+            _scanMem = ProcessMemory.Open(pid);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return (false, ex.Message);
+        }
+        _scanner = new StateScanner(_scanMem);
+        Host.CalibrationKeysEnabled = true;
+        SetCalibrationStatus($"Calibrando {CalibrationTarget}. No jogo: a pé aperte F9; no carro aperte F10 (aeronave: F11). Alterne pelo menos 3 vezes.", false);
+        Log.Write("Calibração iniciada: " + CalibrationTarget);
+        return (true, CalibrationStatus);
+    }
+
+    public void StopCalibration()
+    {
+        _scanCts?.Cancel();
+        if (Host != null) Host.CalibrationKeysEnabled = false;
+        if (Sampling) { _stopAfterSample = true; return; }
+        _scanner?.Dispose();
+        _scanner = null;
+        _scanMem?.Dispose();
+        _scanMem = null;
+        CalibrationStatus = "";
+        DetectionChanged?.Invoke();
+    }
+
+    private bool _stopAfterSample;
+
+    /// <summary>Registra uma amostra (o personagem está agora no estado indicado). Ignora se já houver uma em andamento.</summary>
+    public async Task TakeSampleAsync(int state)
+    {
+        var scanner = _scanner;
+        if (scanner == null || Sampling) return;
+        Sampling = true;
+        _stopAfterSample = false;
+        _scanCts = new CancellationTokenSource();
+        var ct = _scanCts.Token;
+        SetCalibrationStatus($"Lendo a memória ({StateScanner.StateNames[state]})… não mude de estado até terminar.", false);
+        try
+        {
+            await Task.Run(() => scanner.Sample(state, ct), ct);
+            int n = scanner.CandidateCount;
+            string msg = n < 0
+                ? $"Amostra {StateScanner.StateNames[state]} gravada ({scanner.LastScannedBytes / (1024 * 1024)} MB). Agora mude de estado e aperte a outra tecla."
+                : n == 0
+                    ? "Nenhum candidato sobrou. Recomece a calibração (confira se apertou a tecla certa em cada estado)."
+                    : $"Amostra {scanner.SampleCount}: {n:N0} candidato(s)." +
+                      (scanner.IsReady ? (n <= 20 ? " ✓ Pronto — escolha um abaixo e clique em Usar." : " Continue alternando para reduzir.") : " Continue alternando.");
+            if (scanner.CandidateLimitHit) msg += " (muitos bytes mudaram; alguns foram ignorados)";
+            SetCalibrationStatus(msg, n == 0);
+            Log.Write($"Calibração: amostra {StateScanner.StateIds[state]}, candidatos = {n}");
+        }
+        catch (OperationCanceledException)
+        {
+            SetCalibrationStatus("Amostra cancelada.", true);
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Falha na amostra: " + ex);
+            SetCalibrationStatus("Falha ao ler a memória: " + ex.Message, true);
+        }
+        finally
+        {
+            Sampling = false;
+            if (_stopAfterSample) StopCalibration();
+            DetectionChanged?.Invoke();
+        }
+    }
+
+    private void SetCalibrationStatus(string text, bool error)
+    {
+        CalibrationStatus = text;
+        CalibrationStatusIsError = error;
+        DetectionChanged?.Invoke();
+    }
+
+    /// <summary>Os melhores candidatos da calibração atual.</summary>
+    public List<DetectionCandidate> Candidates(int max = 20) => _scanner?.Best(max) ?? [];
+
+    /// <summary>Valor atual de um candidato (para conferir ao vivo).</summary>
+    public int ReadCandidate(DetectionCandidate c) => _scanner?.ReadByte(c.Address) ?? -1;
+
+    /// <summary>Passa a usar o candidato para trocar o contexto sozinho (salvo nas configurações).</summary>
+    public DetectionConfig UseCandidate(DetectionCandidate c, bool save = true)
+    {
+        var mem = _scanMem ?? throw new InvalidOperationException("Nenhuma calibração em andamento.");
+        var cfg = DetectionConfig.FromCandidate(c, mem.ProcessName, mem.ProcessId, mem.StartUtcTicks);
+        if (save)
+        {
+            var s = Settings.Clone();
+            s.Detection = cfg;
+            Settings = s;
+            Settings.Save();
+        }
+        Watcher.Configure(cfg);
+        Log.Write("Detecção configurada: " + cfg.Describe());
+        DetectionChanged?.Invoke();
+        return cfg;
+    }
+
+    public void DisableDetection()
+    {
+        var s = Settings.Clone();
+        s.Detection = null;
+        Settings = s;
+        Settings.Save();
+        Watcher.Configure(null);
+        Engine.AutoTransitionsSuppressed = false;
+        DetectionChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Autoteste (smoke test do CI): calibra contra o PRÓPRIO processo usando um byte que alterna 0/1,
+    /// confere que o scanner o encontra e que o watcher troca o contexto. Lança exceção se falhar.
+    /// </summary>
+    public unsafe string RunDetectionSelfTest()
+    {
+        byte* flag = (byte*)System.Runtime.InteropServices.NativeMemory.AllocZeroed(4096);
+        var saved = Watcher.Config;
+        try
+        {
+            var (ok, msg) = StartCalibration(Environment.ProcessId);
+            if (!ok) throw new InvalidOperationException("StartCalibration: " + msg);
+            var sc = _scanner!;
+            int[] states = [StateScanner.OnFoot, StateScanner.Vehicle, StateScanner.OnFoot, StateScanner.Vehicle, StateScanner.OnFoot];
+            foreach (int st in states)
+            {
+                *flag = st == StateScanner.OnFoot ? (byte)0 : (byte)1;
+                sc.Sample(st);
+            }
+            ulong addr = (ulong)flag;
+            if (!sc.Contains(addr)) throw new InvalidOperationException($"o byte de teste não foi encontrado ({sc.CandidateCount} candidatos)");
+            var cand = new DetectionCandidate(addr, false, 0, 0, 1, -1);
+            string result = $"{sc.CandidateCount:N0} candidatos, {sc.LastScannedBytes / (1024 * 1024)} MB por amostra";
+            UseCandidate(cand, save: false);
+            StopCalibration();
+
+            int vehicle = Profile.IndexOfContext("vehicle"), onFoot = Profile.IndexOfContext("onFoot");
+            *flag = 1;
+            if (!WaitFor(() => Engine.ContextIndex == vehicle)) throw new InvalidOperationException("o watcher não trocou para Veículo: " + Watcher.Status);
+            *flag = 0;
+            if (!WaitFor(() => Engine.ContextIndex == onFoot)) throw new InvalidOperationException("o watcher não voltou para A pé: " + Watcher.Status);
+            return result;
+        }
+        finally
+        {
+            StopCalibration();
+            Watcher.Configure(saved);
+            System.Runtime.InteropServices.NativeMemory.Free(flag);
+        }
+
+        static bool WaitFor(Func<bool> cond)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < 3000)
+            {
+                if (cond()) return true;
+                Thread.Sleep(20);
+            }
+            return cond();
+        }
+    }
+
     public void Dispose()
     {
+        try { _scanCts?.Cancel(); _scanner?.Dispose(); _scanMem?.Dispose(); } catch { }
+        try { Watcher?.Dispose(); } catch { }
         try { Host?.Stop(); } catch { }
         try { Pad.Dispose(); } catch { }
     }

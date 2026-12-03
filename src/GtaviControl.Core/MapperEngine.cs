@@ -96,6 +96,13 @@ public sealed class MapperEngine
     public void RequestEnabled(bool enabled) => Interlocked.Exchange(ref _enableRequested, enabled ? 1 : 0);
     public void RequestContext(int index) => Interlocked.Exchange(ref _contextRequested, index);
 
+    /// <summary>
+    /// Desliga as transições "adivinhadas" do perfil (as que têm contexto de origem, ex.: soltar F a pé → veículo)
+    /// enquanto a detecção pela memória do jogo está funcionando. As manuais ("from": "*", ex.: F6/F7/F8) continuam.
+    /// </summary>
+    public bool AutoTransitionsSuppressed { get => _autoSuppressed; set => _autoSuppressed = value; }
+    private volatile bool _autoSuppressed;
+
     /// <summary>Aplica pedidos pendentes. Chamado pela thread de entrada.</summary>
     public void ProcessRequests(long now)
     {
@@ -301,7 +308,7 @@ public sealed class MapperEngine
         {
             ref readonly var t = ref ts[i];
             if (t.Key != key || t.OnRelease != release) continue;
-            if (t.From >= 0 && t.From != _ctxIndex) continue;
+            if (t.From >= 0 && (_autoSuppressed || t.From != _ctxIndex)) continue;
             if (t.To == _ctxIndex) continue;
             if (now - _lastTransition < t.CooldownTicks) continue;
             SetContext(t.To, now);

@@ -59,6 +59,8 @@ public partial class MainWindow : Window
 
         _c.FocusChanged += OnFocusChanged;
         OnFocusChanged();
+        _c.DetectionChanged += RefreshDetection;
+        RefreshDetection();
 
         PreviewKeyDown += Window_PreviewKeyDown;
         PreviewMouseDown += Window_PreviewMouseDown;
@@ -111,7 +113,13 @@ public partial class MainWindow : Window
 
         if (_c.FocusCountdown == 0) UpdateTargetText();
         ContextText.Text = eng.ContextName;
+        var w = _c.Watcher;
+        ContextModeText.Text = w.Config != null && w.Healthy
+            ? "Troca automática pela memória do jogo (aba Detecção). Correção manual: F6 ou ` = A pé · F8 = Veículo · F7 = Aeronave. F12 liga/desliga."
+            : (w.Config != null ? "Detecção pela memória: " + w.Status + " " : "") +
+              "Troca automática: F (soltar) entra/sai do veículo. Correção manual: F6 ou ` = A pé · F8 = Veículo · F7 = Aeronave. F12 liga/desliga.";
         Visualizer.Update(eng.LastState);
+        if (_latencyTick % 8 == 0 && Tabs.SelectedItem is TabItem { Header: "Detecção" }) RefreshDetectionLive();
 
         if (++_latencyTick % 15 == 0)
         {
@@ -179,6 +187,99 @@ public partial class MainWindow : Window
         }
         ForgetTargetButton.IsEnabled = _c.Host.HasTarget;
     }
+
+    // =====================================================================
+    // Detecção pela memória do jogo
+    // =====================================================================
+
+    private List<DetectionCandidate> _candidates = new();
+
+    private void RefreshDetection()
+    {
+        bool cal = _c.Calibrating;
+        CalibrationButton.Content = cal ? "■ Encerrar calibração" : "▶ Iniciar calibração";
+        SampleFootButton.IsEnabled = SampleVehicleButton.IsEnabled = SampleAircraftButton.IsEnabled = cal && !_c.Sampling;
+        CalibrationText.Text = cal || _c.CalibrationStatus.Length > 0
+            ? _c.CalibrationStatus
+            : "Nenhuma calibração em andamento.";
+        CalibrationText.Foreground = (System.Windows.Media.Brush)FindResource(_c.CalibrationStatusIsError ? "WarnBrush" : "TextBrush");
+
+        int sel = CandidateList.SelectedIndex;
+        _candidates = _c.Sampling ? new() : _c.Candidates(20);
+        CandidateList.ItemsSource = _candidates.Select(CandidateLine).ToList();
+        if (_candidates.Count > 0) CandidateList.SelectedIndex = sel >= 0 && sel < _candidates.Count ? sel : 0;
+        UseCandidateButton.IsEnabled = cal && !_c.Sampling && _candidates.Count > 0;
+        RefreshDetectionLive();
+    }
+
+    private string CandidateLine(DetectionCandidate c)
+    {
+        static string V(int v) => v < 0 ? "?" : v.ToString();
+        string module = _c.Scanner?.Source.StaticModule ?? "";
+        string where = c.IsStatic ? $"fixo  {module}+0x{c.Offset:X}" : $"temp  0x{c.Address:X}";
+        int now = _c.ReadCandidate(c);
+        return $"{where,-34} a pé={V(c.OnFoot),-3} veículo={V(c.Vehicle),-3} aeronave={V(c.Aircraft),-3} · agora={V(now)}";
+    }
+
+    private void RefreshDetectionLive()
+    {
+        var w = _c.Watcher;
+        var cfg = w.Config;
+        if (cfg == null)
+        {
+            DetectionStateText.Text = "○ Desligada — o contexto muda pela tecla F (ou F6/F7/F8). Calibre abaixo para ligar.";
+            DetectionStateText.Foreground = (System.Windows.Media.Brush)FindResource("DimBrush");
+            DetectionConfigText.Text = "";
+        }
+        else
+        {
+            DetectionStateText.Text = (w.Healthy ? "● " : "◌ ") + w.Status;
+            DetectionStateText.Foreground = (System.Windows.Media.Brush)FindResource(w.Healthy ? "AccentBrush" : "WarnBrush");
+            DetectionConfigText.Text = $"Byte: {cfg.Describe()} · valor agora: {(w.LastValue < 0 ? "?" : w.LastValue)} · trocas: {w.Switches}";
+        }
+        DisableDetectionButton.IsEnabled = cfg != null;
+
+        var sc = _c.Scanner;
+        CalibrationProgress.Visibility = _c.Sampling ? Visibility.Visible : Visibility.Collapsed;
+        if (sc != null && _c.Sampling) CalibrationProgress.Value = sc.Progress;
+        if (!_c.Sampling && _candidates.Count > 0 && IsVisible)
+        {
+            int sel = CandidateList.SelectedIndex;
+            CandidateList.ItemsSource = _candidates.Select(CandidateLine).ToList();
+            CandidateList.SelectedIndex = sel;
+        }
+    }
+
+    private void Calibration_Click(object sender, RoutedEventArgs e)
+    {
+        if (_c.Calibrating) { _c.StopCalibration(); return; }
+        var (ok, msg) = _c.StartCalibration();
+        if (!ok) MessageBox.Show(msg, "GtaviControl", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void SampleFoot_Click(object sender, RoutedEventArgs e) => _ = _c.TakeSampleAsync(StateScanner.OnFoot);
+    private void SampleVehicle_Click(object sender, RoutedEventArgs e) => _ = _c.TakeSampleAsync(StateScanner.Vehicle);
+    private void SampleAircraft_Click(object sender, RoutedEventArgs e) => _ = _c.TakeSampleAsync(StateScanner.Aircraft);
+
+    private void UseCandidate_Click(object sender, RoutedEventArgs e)
+    {
+        int i = CandidateList.SelectedIndex;
+        if (i < 0 || i >= _candidates.Count) return;
+        try
+        {
+            var cfg = _c.UseCandidate(_candidates[i]);
+            MessageBox.Show("Detecção ligada: " + cfg.Describe() +
+                            (cfg.IsStatic ? "\n\nEndereço fixo: vale também nas próximas vezes que o jogo abrir."
+                                          : "\n\nEndereço temporário: vale até fechar o jogo. Na próxima vez, recalibre (ou continue usando a tecla F)."),
+                "GtaviControl", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "GtaviControl", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void DisableDetection_Click(object sender, RoutedEventArgs e) => _c.DisableDetection();
 
     private string? _driverStatus;
     private bool _installingDriver;

@@ -18,6 +18,7 @@ if (Test-Path $log) { Get-Content $log | Out-Host }
 if ($timedOut) { throw 'Smoke test travou (timeout)' }
 if ($p.ExitCode -ne 0) { throw "Smoke test falhou (código $($p.ExitCode))" }
 if (-not (Select-String -Path $log -Pattern 'Smoke test OK' -Quiet)) { throw 'Smoke test não confirmou sucesso' }
+if (-not (Select-String -Path $log -Pattern 'Detecção \(autoteste\) OK' -Quiet)) { throw 'Autoteste da detecção pela memória não passou' }
 if ($ExpectDriver -and -not (Select-String -Path $log -Pattern 'ViGEmBus conectado' -Quiet)) {
     # Runners do GitHub (Windows Server) não têm o driver de controle Xbox 360 (xusb22), que vem
     # de fábrica no Windows 10/11. Nesse caso exige a prova de que o barramento funciona:

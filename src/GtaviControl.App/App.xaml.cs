@@ -150,6 +150,7 @@ public partial class App : Application
             _controller.ClearTarget();
             _controller.ToggleFocusCountdown();
             _controller.CancelFocusCountdown();
+            Log.Write("Detecção (autoteste) OK — " + _controller.RunDetectionSelfTest());
             Console.WriteLine("SMOKE TEST OK");
             Log.Write("Smoke test OK");
             ExitApp();
@@ -167,16 +168,25 @@ public partial class App : Application
         if (_controller == null || _overlay == null) return;
         bool focusing = _controller.FocusCountdown > 0 ||
                         (_controller.FocusMessage != null && DateTime.UtcNow < _controller.FocusMessageUntil);
-        bool want = _controller.Settings.ShowOverlay || focusing; // a contagem aparece mesmo com o overlay desligado
+        bool want = _controller.Settings.ShowOverlay || focusing || _controller.Calibrating; // a contagem aparece mesmo com o overlay desligado
         if (want && !_overlay.IsVisible) _overlay.Show();
         if (!want && _overlay.IsVisible) _overlay.Hide();
         var eng = _controller.Engine;
-        if (_controller.FocusCountdown > 0)
+        var sc = _controller.Scanner;
+        if (sc != null && _controller.FocusCountdown == 0)
+        {
+            int n = sc.CandidateCount;
+            string text = _controller.Sampling
+                ? $"🔎 Lendo a memória… {sc.Progress:P0} — não mude de estado"
+                : $"🔎 Calibração · {(n < 0 ? (sc.SampleCount == 0 ? "aperte F9 a pé ou F10 no carro" : "agora mude de estado") : $"{n:N0} candidato(s)")} · F9 a pé · F10 veículo · F11 aeronave";
+            _overlay.SetMessage(text, _controller.Sampling);
+        }
+        else if (_controller.FocusCountdown > 0)
             _overlay.SetMessage($"🎯 GtaviControl · Focando na janela em foco em {_controller.FocusCountdown}…", true);
         else if (_controller.FocusMessage != null && DateTime.UtcNow < _controller.FocusMessageUntil)
             _overlay.SetMessage((_controller.FocusMessageIsError ? "⚠ " : "🎯 ") + _controller.FocusMessage, _controller.FocusMessageIsError);
         else
-            _overlay.SetStatus(eng.Effective, eng.Enabled, eng.ContextName);
+            _overlay.SetStatus(eng.Effective, eng.Enabled, eng.ContextName + (_controller.Watcher.Healthy ? " (auto)" : ""));
         if (_tray != null)
         {
             string text = $"GtaviControl — {(eng.Effective ? "ATIVO" : eng.Enabled ? "aguardando jogo" : "pausado")} · {eng.ContextName}";

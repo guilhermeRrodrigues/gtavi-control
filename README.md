@@ -26,7 +26,7 @@ Requisitos: Windows 10/11 x64. Se o jogo rodar como administrador, abra o GtaviC
 | Tecla | Função |
 |---|---|
 | **F12** | Liga/desliga o mapeamento (o controle fica neutro) |
-| **F** | Entra no veículo e troca o contexto para *Veículo* ao soltar. No veículo, sai e volta para *A pé* |
+| **F** | Entra no veículo e troca o contexto para *Veículo* ao soltar. No veículo, sai e volta para *A pé*. Com a [detecção pela memória](#detecção-automática-a-pé--no-carro) ligada, o contexto muda sozinho e o F só aperta Y |
 | **F6** ou **`** / **F8** / **F7** | Força *A pé* / *Veículo* / *Aeronave* |
 
 O mapeamento só funciona com o jogo em foco: a janela escolhida com **🎯 Focar** ou um executável da lista em Opções. Um indicador no canto da tela mostra o estado, o contexto e a contagem do Focar.
@@ -91,6 +91,22 @@ O mapeamento só funciona com o jogo em foco: a janela escolhida com **🎯 Foca
 > ⚠ **Recarregar:** nenhum guia de controles do GTA VI lista um botão de recarregar. Descubra no jogo e crie o bind na aba **Binds**.
 
 Todos os binds podem ser editados na aba **Binds** (com captura de tecla). Macros e transições de contexto ficam no JSON do perfil, em `%AppData%\GtaviControl\profiles\gtavi-default.json`. Depois de editar o arquivo, use **Recarregar arquivo**.
+
+## Detecção automática (a pé / no carro)
+
+Por padrão o app **adivinha** o contexto pela tecla F. Isso erra quando o personagem não chega a entrar no carro, é arrancado dele ou cai da moto. A aba **Detecção** resolve isso lendo o estado real na **memória do jogo**:
+
+1. Abra o jogo e use **🎯 Focar** nele.
+2. Na aba **Detecção**, clique em **Iniciar calibração** e volte ao jogo.
+3. A pé, aperte **F9**. Entre num carro e aperte **F10**. Saia e aperte **F9**. Repita umas 3 vezes, esperando cada leitura terminar (o indicador no canto mostra o progresso). **F11** marca "estou numa aeronave" (opcional).
+4. Volte à aba, confira o **valor agora** do primeiro candidato entrando e saindo do carro e clique em **Usar o selecionado**.
+
+Depois disso o contexto troca sozinho (o indicador mostra "(auto)"), e F6/F7/F8 continuam disponíveis para corrigir na mão.
+- **fixo** (executável + offset): vale também nas próximas vezes que o jogo abrir.
+- **temp** (endereço do heap): vale até fechar o jogo; na próxima vez, recalibre.
+- Se o valor lido deixar de bater com a calibração (atualização do jogo, por exemplo), o app volta sozinho para a troca pela tecla F e avisa na aba.
+
+O app **só lê** a memória (`ReadProcessMemory`), nunca escreve. Mesmo assim, jogos com anti-cheat podem bloquear ou punir isso: **use só no modo história**. Se o jogo roda como administrador, abra o GtaviControl como administrador também.
 
 ## Latência ("sem delay")
 

@@ -180,6 +180,33 @@ internal static unsafe class Native
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     public static extern bool QueryFullProcessImageNameW(IntPtr process, uint flags, char* buffer, ref uint size);
 
+    // Memória de outro processo (só leitura)
+    public const uint PROCESS_VM_READ = 0x0010;
+    public const uint PROCESS_QUERY_INFORMATION = 0x0400;
+    public const uint MEM_COMMIT = 0x1000;
+    public const uint MEM_PRIVATE = 0x20000, MEM_MAPPED = 0x40000, MEM_IMAGE = 0x1000000;
+    public const uint PAGE_NOACCESS = 0x01, PAGE_READWRITE = 0x04, PAGE_WRITECOPY = 0x08,
+                      PAGE_EXECUTE_READWRITE = 0x40, PAGE_EXECUTE_WRITECOPY = 0x80,
+                      PAGE_GUARD = 0x100, PAGE_NOCACHE = 0x200, PAGE_WRITECOMBINE = 0x400;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MEMORY_BASIC_INFORMATION
+    {
+        public IntPtr BaseAddress;
+        public IntPtr AllocationBase;
+        public uint AllocationProtect;
+        public ushort PartitionId;
+        public UIntPtr RegionSize;
+        public uint State;
+        public uint Protect;
+        public uint Type;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool ReadProcessMemory(IntPtr process, IntPtr address, void* buffer, UIntPtr size, out UIntPtr read);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern UIntPtr VirtualQueryEx(IntPtr process, IntPtr address, out MEMORY_BASIC_INFORMATION info, UIntPtr length);
+
     // avrt / winmm
     [DllImport("avrt.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern IntPtr AvSetMmThreadCharacteristicsW(string taskName, ref uint taskIndex);
     [DllImport("avrt.dll")] public static extern bool AvRevertMmThreadCharacteristics(IntPtr handle);

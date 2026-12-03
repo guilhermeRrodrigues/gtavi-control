@@ -96,3 +96,12 @@ cada bind. Marque [x] quando funcionar e anote o que precisar mudar na aba Binds
 [ ] F6 / ` = A pé, F8 = Veículo, F7 = Aeronave
 [ ] F12 pausa e o controle fica neutro
 [ ] Alt+Tab para fora do jogo: controle neutro; voltar: funciona
+
+8. DETECÇÃO PELA MEMÓRIA (aba Detecção)
+[ ] Calibração: F9 a pé / F10 no carro, 3 vezes → sobram poucos candidatos
+[ ] "Valor agora" do candidato muda ao entrar e sair do carro
+[ ] Usar o selecionado → overlay mostra "(auto)"
+[ ] Entrar no carro (sem apertar nada além de F) → contexto Veículo sozinho
+[ ] Ser arrancado do carro / cair da moto → volta para A pé sozinho
+[ ] F6/F7/F8 ainda corrigem na mão
+[ ] Fechar e reabrir o jogo: candidato "fixo" continua funcionando

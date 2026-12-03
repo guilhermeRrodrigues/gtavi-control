@@ -73,8 +73,7 @@
                                     <TextBlock x:Name="ContextText" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
                                     <StackPanel x:Name="ContextButtons" Orientation="Horizontal" />
                                 </StackPanel>
-                                <TextBlock Style="{StaticResource Dim}" Margin="0,6,0,0"
-                                           Text="Troca automática: F (soltar) entra/sai do veículo. Correção manual: F6 ou ` = A pé · F8 = Veículo · F7 = Aeronave. F12 liga/desliga." />
+                                <TextBlock x:Name="ContextModeText" Style="{StaticResource Dim}" Margin="0,6,0,0" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -191,6 +190,75 @@
 5. Sensibilidade X/Y: ajuste fino do gosto pessoal (Y costuma ficar um pouco menor que X).
 6. Janela: 4–8 ms. Menor = resposta mais imediata; maior = movimento mais estável em mouses de 1000 Hz+.
 7. Curva: 1,0 = linear (recomendado). Acima de 1 dá mais precisão em movimentos lentos.</TextBlock>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- ============================ DETECÇÃO ============================ -->
+        <TabItem Header="Detecção">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Background="{StaticResource BgBrush}">
+                <StackPanel Margin="12" MaxWidth="980" HorizontalAlignment="Left">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H1}" Text="Detecção automática: a pé / no carro" />
+                            <TextBlock Style="{StaticResource Dim}" Margin="0,0,0,10"
+                                       Text="O app lê (só lê, nunca altera) um byte da memória do jogo que muda quando o personagem entra ou sai de um veículo, e troca o contexto sozinho. Com a detecção funcionando, a troca adivinhada pela tecla F fica desligada; F6/F7/F8 continuam valendo para corrigir na mão. Use só no modo história." />
+                            <TextBlock x:Name="DetectionStateText" TextWrapping="Wrap" FontWeight="SemiBold" />
+                            <TextBlock x:Name="DetectionConfigText" Style="{StaticResource Dim}" Margin="0,4,0,0" FontFamily="Consolas" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="DisableDetectionButton" Content="Desligar detecção" Click="DisableDetection_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H1}" Text="Calibrar (≈ 1 minuto, uma vez por jogo)" />
+                            <TextBlock Style="{StaticResource Dim}" Margin="0,0,0,10" xml:space="preserve">1. Abra o jogo e use "🎯 Focar" (aba Status) para escolher a janela dele.
+2. Clique em "Iniciar calibração" e volte para o jogo.
+3. A pé, aperte F9. Entre num carro e aperte F10. Saia e aperte F9. Repita até sobrarem poucos candidatos (umas 3 vezes).
+   Espere cada leitura terminar (o indicador no canto mostra) antes de mudar de estado. F11 = "estou numa aeronave" (opcional).
+4. Volte aqui, confira o "valor agora" entrando e saindo do carro e clique em "Usar o selecionado".</TextBlock>
+                            <WrapPanel>
+                                <Button x:Name="CalibrationButton" Content="▶ Iniciar calibração" FontWeight="Bold" MinWidth="200" Click="Calibration_Click" />
+                                <Button x:Name="SampleFootButton" Content="Estou a pé (F9)" Click="SampleFoot_Click" />
+                                <Button x:Name="SampleVehicleButton" Content="Estou no veículo (F10)" Click="SampleVehicle_Click" />
+                                <Button x:Name="SampleAircraftButton" Content="Estou na aeronave (F11)" Click="SampleAircraft_Click" />
+                            </WrapPanel>
+                            <TextBlock x:Name="CalibrationText" TextWrapping="Wrap" Margin="0,10,0,0" />
+                            <ProgressBar x:Name="CalibrationProgress" Height="6" Margin="0,6,0,0" Minimum="0" Maximum="1"
+                                         Background="{StaticResource ControlBrush}" Foreground="{StaticResource AccentBrush}" BorderThickness="0" />
+                            <TextBlock Text="Candidatos (melhores primeiro — &quot;fixo&quot; vale mesmo depois de reabrir o jogo):" Margin="0,12,0,4" />
+                            <ListBox x:Name="CandidateList" Height="220" FontFamily="Consolas" FontSize="13"
+                                     Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}" BorderThickness="0">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="Bd" Background="Transparent" Padding="8,3">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentDarkBrush}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                            </ListBox>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="UseCandidateButton" Content="✔ Usar o selecionado" FontWeight="Bold" Click="UseCandidate_Click" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>
