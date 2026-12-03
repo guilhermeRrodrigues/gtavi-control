@@ -17,7 +17,7 @@
             <sys:String>macro</sys:String>
         </x:Array>
         <x:Array x:Key="Sides" Type="sys:String">
-            <sys:String></sys:String>
+            <x:Static Member="sys:String.Empty" />
             <sys:String>left</sys:String>
             <sys:String>right</sys:String>
         </x:Array>

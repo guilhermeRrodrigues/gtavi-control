@@ -39,6 +39,19 @@ jobs:
           -p:Version=${{ steps.ver.outputs.version }}
           -o publish
 
+      - name: Smoke test da interface (abre o app no Windows e fecha)
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path "publish/GtaviControl.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); $timedOut = $true }
+          $log = Join-Path $env:APPDATA 'GtaviControl\log.txt'
+          if (Test-Path $log) { Get-Content $log }
+          if ($timedOut) { throw 'Smoke test travou (timeout)' }
+          if ($p.ExitCode -ne 0) { throw "Smoke test falhou (código $($p.ExitCode))" }
+          if (-not (Select-String -Path $log -Pattern 'Smoke test OK' -Quiet)) { throw 'Smoke test não confirmou sucesso' }
+
       - name: Montar o zip
         shell: pwsh
         run: |

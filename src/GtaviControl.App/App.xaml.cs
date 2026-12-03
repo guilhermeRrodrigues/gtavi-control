@@ -15,14 +15,22 @@ public partial class App : Application
     private DispatcherTimer? _overlayTimer;
     private bool _exiting;
 
+    /// <summary>
+    /// --smoke-test: abre todas as janelas/abas e fecha com código 0 (usado no CI para garantir
+    /// que a interface abre no Windows). Nenhuma caixa de mensagem é exibida nesse modo.
+    /// </summary>
+    public static bool IsSmokeTest { get; private set; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        IsSmokeTest = e.Args.Any(a => a.Equals("--smoke-test", StringComparison.OrdinalIgnoreCase));
 
-        _singleInstance = new Mutex(true, "GtaviControl.SingleInstance", out bool created);
+        _singleInstance = new Mutex(true, IsSmokeTest ? "GtaviControl.SmokeTest" : "GtaviControl.SingleInstance", out bool created);
         if (!created)
         {
-            MessageBox.Show("O GtaviControl já está aberto (veja o ícone na bandeja).", "GtaviControl",
+            MessageBox.Show("O GtaviControl já está aberto (veja o ícone na bandeja).\n\n" +
+                            "Se não aparecer, encerre \"GtaviControl\" no Gerenciador de Tarefas e abra de novo.", "GtaviControl",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
@@ -34,24 +42,41 @@ public partial class App : Application
         DispatcherUnhandledException += (_, ex) =>
         {
             Log.Write("Erro não tratado (UI): " + ex.Exception);
+            ex.Handled = true;
+            if (IsSmokeTest) { Console.Error.WriteLine(ex.Exception); FailAndExit(2); return; }
             MessageBox.Show("Erro inesperado: " + ex.Exception.Message + "\n\nDetalhes em " + AppSettings.LogPath,
                 "GtaviControl", MessageBoxButton.OK, MessageBoxImage.Error);
-            ex.Handled = true;
         };
         AppDomain.CurrentDomain.UnhandledException += (_, ex) => Log.Write("Erro não tratado: " + ex.ExceptionObject);
 
-        _controller = new AppController();
         try
         {
-            _controller.Start();
+            StartApp();
         }
         catch (Exception ex)
         {
+            // Falha na abertura: registra, avisa e encerra de verdade (sem ficar rodando invisível).
             Log.Write("Falha ao iniciar: " + ex);
-            MessageBox.Show("Falha ao iniciar: " + ex.Message, "GtaviControl", MessageBoxButton.OK, MessageBoxImage.Error);
-            Shutdown();
-            return;
+            if (IsSmokeTest) { Console.Error.WriteLine(ex); FailAndExit(1); return; }
+            MessageBox.Show("Falha ao iniciar: " + ex.Message + "\n\nDetalhes em " + AppSettings.LogPath, "GtaviControl",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            FailAndExit(1);
         }
+    }
+
+    private void FailAndExit(int code)
+    {
+        _exiting = true;
+        try { _overlayTimer?.Stop(); } catch { }
+        try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); _tray = null; } } catch { }
+        try { _controller?.Dispose(); } catch { }
+        Shutdown(code);
+    }
+
+    private void StartApp()
+    {
+        _controller = new AppController();
+        _controller.Start();
 
         _main = new MainWindow(_controller);
         _main.Closing += (_, args) =>
@@ -70,7 +95,39 @@ public partial class App : Application
 
         CreateTray();
 
+        if (IsSmokeTest)
+        {
+            _main.Show();
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, RunSmokeTest);
+            return;
+        }
+
         if (!_controller.Settings.StartMinimized) _main.Show();
+    }
+
+    private void RunSmokeTest()
+    {
+        try
+        {
+            // Visita todas as abas para materializar todo o XAML.
+            var tabs = _main!.Tabs;
+            for (int i = 0; i < tabs.Items.Count; i++)
+            {
+                tabs.SelectedIndex = i;
+                _main.UpdateLayout();
+                Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+            }
+            _overlay?.SetStatus(true, true, "teste");
+            Console.WriteLine("SMOKE TEST OK");
+            Log.Write("Smoke test OK");
+            ExitApp();
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Smoke test falhou: " + ex);
+            Console.Error.WriteLine(ex);
+            FailAndExit(3);
+        }
     }
 
     private void UpdateOverlay()

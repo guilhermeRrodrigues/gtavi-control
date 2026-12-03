@@ -45,10 +45,10 @@ public partial class MainWindow : Window
                          "Projeto independente, sem afiliação com a Rockstar Games/Take-Two. Recomendado para o modo história; " +
                          "no modo online, controles virtuais podem ser detectados pelo anti-cheat.";
 
-        if (_c.ProfileLoadError != null)
+        if (_c.ProfileLoadError != null && !App.IsSmokeTest)
             MessageBox.Show("Seu perfil tem erros e o padrão foi carregado no lugar (o arquivo não foi alterado):\n\n" + _c.ProfileLoadError,
                 "GtaviControl", MessageBoxButton.OK, MessageBoxImage.Warning);
-        if (_c.Host.StartError != null)
+        if (_c.Host.StartError != null && !App.IsSmokeTest)
             MessageBox.Show("Falha ao iniciar a captura de teclado/mouse:\n" + _c.Host.StartError, "GtaviControl",
                 MessageBoxButton.OK, MessageBoxImage.Error);
 
