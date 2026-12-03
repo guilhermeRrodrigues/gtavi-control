@@ -374,9 +374,18 @@ public sealed class AppController : IDisposable
                     ? "Nenhum candidato sobrou. Recomece a calibração (confira se apertou a tecla certa em cada estado)."
                     : $"Amostra {scanner.SampleCount}: {n:N0} candidato(s)." +
                       (scanner.IsReady ? (n <= 20 ? " ✓ Pronto — escolha um abaixo e clique em Usar." : " Continue alternando para reduzir.") : " Continue alternando.");
-            if (scanner.CandidateLimitHit) msg += " (muitos bytes mudaram; alguns foram ignorados)";
-            SetCalibrationStatus(msg, n == 0);
-            Log.Write($"Calibração: amostra {StateScanner.StateIds[state]}, candidatos = {n}");
+            bool error = n == 0;
+            if (scanner.CandidateLimitHit)
+            {
+                msg = $"Mudaram bytes demais entre as duas primeiras amostras (limite de {scanner.MaxCandidates:N0} candidatos) e o byte certo pode ter ficado de fora. " +
+                      "Encerre e recomece a calibração, fazendo as duas primeiras amostras (F9 e F10) com poucos segundos de diferença.";
+                error = true;
+            }
+            if (scanner.SkippedBytes > 0)
+                msg += $" ({scanner.SkippedBytes / (1024 * 1024):N0} MB de memória ficaram de fora do limite de {scanner.MaxTotalBytes / (1024 * 1024 * 1024)} GB.)";
+            SetCalibrationStatus(msg, error);
+            Log.Write($"Calibração: amostra {StateScanner.StateIds[state]}, candidatos = {n}, lidos = {scanner.LastScannedBytes / (1024 * 1024)} MB, " +
+                      $"ignorados = {scanner.SkippedBytes / (1024 * 1024)} MB, limite atingido = {scanner.CandidateLimitHit}");
         }
         catch (OperationCanceledException)
         {
@@ -422,6 +431,7 @@ public sealed class AppController : IDisposable
         }
         Watcher.Configure(cfg);
         Log.Write("Detecção configurada: " + cfg.Describe());
+        StopCalibration(); // libera F9/F10/F11 e a memória da busca; o overlay volta a mostrar o status "(auto)"
         DetectionChanged?.Invoke();
         return cfg;
     }
@@ -457,17 +467,38 @@ public sealed class AppController : IDisposable
                 sc.Sample(st);
             }
             ulong addr = (ulong)flag;
-            if (!sc.Contains(addr)) throw new InvalidOperationException($"o byte de teste não foi encontrado ({sc.CandidateCount} candidatos)");
-            var cand = new DetectionCandidate(addr, false, 0, 0, 1, -1);
-            string result = $"{sc.CandidateCount:N0} candidatos, {sc.LastScannedBytes / (1024 * 1024)} MB por amostra";
-            UseCandidate(cand, save: false);
-            StopCalibration();
+            if (!sc.Contains(addr))
+                throw new InvalidOperationException($"o byte de teste não foi encontrado ({sc.CandidateCount} candidatos, limite atingido = {sc.CandidateLimitHit})");
+            var mem = _scanMem!;
+            int staticRegions = mem.GetRegions().Count(r => r.IsStatic);
+            if (mem.StaticBase == 0 || staticRegions == 0)
+                throw new InvalidOperationException($"executável principal não localizado (base 0x{mem.StaticBase:X}, regiões fixas = {staticRegions})");
+            string processName = mem.ProcessName;
+            ulong staticBase = mem.StaticBase;
+            string result = $"{sc.CandidateCount:N0} candidatos, {sc.LastScannedBytes / (1024 * 1024)} MB por amostra, " +
+                            $"{staticRegions} regiões fixas em {processName}";
 
             int vehicle = Profile.IndexOfContext("vehicle"), onFoot = Profile.IndexOfContext("onFoot");
-            *flag = 1;
-            if (!WaitFor(() => Engine.ContextIndex == vehicle)) throw new InvalidOperationException("o watcher não trocou para Veículo: " + Watcher.Status);
-            *flag = 0;
-            if (!WaitFor(() => Engine.ContextIndex == onFoot)) throw new InvalidOperationException("o watcher não voltou para A pé: " + Watcher.Status);
+            void Flip(string mode)
+            {
+                *flag = 1;
+                if (!WaitFor(() => Engine.ContextIndex == vehicle)) throw new InvalidOperationException($"[{mode}] o watcher não trocou para Veículo: " + Watcher.Status);
+                *flag = 0;
+                if (!WaitFor(() => Engine.ContextIndex == onFoot)) throw new InvalidOperationException($"[{mode}] o watcher não voltou para A pé: " + Watcher.Status);
+            }
+
+            // 1) Endereço temporário (heap), pelo mesmo caminho do botão "Usar o selecionado".
+            UseCandidate(new DetectionCandidate(addr, false, 0, 0, 1, -1), save: false);
+            if (Calibrating) throw new InvalidOperationException("Usar não encerrou a calibração");
+            Flip("temp");
+
+            // 2) Caminho "fixo": achar o processo pelo nome do executável + offset a partir do módulo principal.
+            Watcher.Configure(new DetectionConfig
+            {
+                Enabled = true, IsStatic = true, ProcessName = processName,
+                Offset = unchecked(addr - staticBase), OnFoot = 0, Vehicle = 1,
+            });
+            Flip("fixo");
             return result;
         }
         finally

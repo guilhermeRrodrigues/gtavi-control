@@ -40,9 +40,7 @@ public sealed class StateScanner : IDisposable
 
     private readonly IMemorySource _mem;
 
-    /// <summary>Regiões maiores que isto são ignoradas (buffers de textura/áudio).</summary>
-    public long MaxRegionBytes { get; init; } = 256L << 20;
-    /// <summary>Limite total lido por amostra.</summary>
+    /// <summary>Limite total lido por amostra (o que passar disso é ignorado e contado em <see cref="SkippedBytes"/>).</summary>
     public long MaxTotalBytes { get; init; } = 8L << 30;
     public int MaxCandidates { get; init; } = 30_000_000;
     /// <summary>Pasta do arquivo temporário da primeira amostra (cópia da memória).</summary>
@@ -69,6 +67,8 @@ public sealed class StateScanner : IDisposable
     public int SampleCount { get; private set; }
     public int SamplesOf(int state) => _samples[state];
     public long LastScannedBytes { get; private set; }
+    /// <summary>Bytes de memória que ficaram de fora da cópia por causa de <see cref="MaxTotalBytes"/>.</summary>
+    public long SkippedBytes { get; private set; }
     public bool CandidateLimitHit { get; private set; }
     /// <summary>Progresso da amostra em andamento (0–1), legível de outra thread.</summary>
     public double Progress => Volatile.Read(ref _progress);
@@ -107,18 +107,19 @@ public sealed class StateScanner : IDisposable
 
     private List<MemoryRegion> SelectRegions()
     {
-        var all = _mem.GetRegions().Where(r => r.Size > 0 && r.Size <= MaxRegionBytes).ToList();
+        var all = _mem.GetRegions().Where(r => r.Size > 0).ToList();
         // Estáticas primeiro (endereço estável, preferidas), depois o restante, cada grupo em ordem de endereço.
         var ordered = all.Where(r => r.IsStatic).OrderBy(r => r.Base)
             .Concat(all.Where(r => !r.IsStatic).OrderBy(r => r.Base));
         var list = new List<MemoryRegion>();
-        long total = 0;
+        long total = 0, skipped = 0;
         foreach (var r in ordered)
         {
-            if (total + r.Size > MaxTotalBytes) continue;
+            if (total + r.Size > MaxTotalBytes) { skipped += r.Size; continue; }
             list.Add(r);
             total += r.Size;
         }
+        SkippedBytes = skipped;
         return list;
     }
 
