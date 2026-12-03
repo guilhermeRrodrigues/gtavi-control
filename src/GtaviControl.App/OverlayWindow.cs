@@ -46,6 +46,14 @@ public sealed class OverlayWindow : Window
         Content = _border;
     }
 
+    /// <summary>Mensagem temporária (contagem do Focar / resultado), no lugar do status.</summary>
+    public void SetMessage(string text, bool highlight)
+    {
+        if (_text.Text != text) _text.Text = text;
+        _border.BorderBrush = highlight ? Brushes.Gold : Brushes.HotPink;
+        _border.BorderThickness = new Thickness(highlight ? 2 : 1);
+    }
+
     public void SetStatus(bool effective, bool enabled, string context)
     {
         string dot = effective ? "●" : "○";

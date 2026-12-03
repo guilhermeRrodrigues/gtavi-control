@@ -8,7 +8,7 @@ cada bind. Marque [x] quando funcionar e anote o que precisar mudar na aba Binds
 [ ] ViGEmBus instalado (aba Status mostra "Conectado")
 [ ] joy.cpl (Win+R → joy.cpl) mostra "Controller (XBOX 360 For Windows)" respondendo
     (ative "Sempre ativo" em Opções só para este teste)
-[ ] Nome do executável do jogo conferido no Gerenciador de Tarefas e colocado em Opções
+[ ] Botão "🎯 Focar (5 s)": clicar, trocar para o jogo, esperar a contagem → overlay mostra "Alvo: <jogo>"
 [ ] Aba Status mostra "Jogo em foco" com o jogo aberto
 [ ] Latência p99 < 1000 µs na aba Status
 [ ] No jogo: zona morta da mira mínima, curva linear, sensibilidade máxima

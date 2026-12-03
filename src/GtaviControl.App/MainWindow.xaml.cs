@@ -57,6 +57,9 @@ public partial class MainWindow : Window
         _uiTimer.Start();
         RefreshStatus();
 
+        _c.FocusChanged += OnFocusChanged;
+        OnFocusChanged();
+
         PreviewKeyDown += Window_PreviewKeyDown;
         PreviewMouseDown += Window_PreviewMouseDown;
         PreviewMouseWheel += Window_PreviewMouseWheel;
@@ -96,7 +99,7 @@ public partial class MainWindow : Window
             ? $"Modo SEMPRE ATIVO (teste). Janela em foco: {fg}"
             : _c.Host.GameFocused
                 ? $"🎮 Jogo em foco: {fg} — mapeamento {(eng.Effective ? "funcionando" : "pausado")}."
-                : $"Aguardando o jogo. Janela em foco agora: {fg}";
+                : $"Aguardando o jogo. Janela em foco agora: {fg}. Use \"🎯 Focar\" para escolher a janela do jogo.";
 
         var warn = new List<string>();
         if (_c.Host.ProtectedForeground && !Environment.IsPrivilegedProcess)
@@ -106,6 +109,7 @@ public partial class MainWindow : Window
         WarningText.Text = string.Join("\n", warn);
         WarningText.Visibility = warn.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
+        if (_c.FocusCountdown == 0) UpdateTargetText();
         ContextText.Text = eng.ContextName;
         Visualizer.Update(eng.LastState);
 
@@ -132,6 +136,49 @@ public partial class MainWindow : Window
     }
 
     private void Toggle_Click(object sender, RoutedEventArgs e) => _c.Toggle();
+
+    // =====================================================================
+    // Focar (alvo pela janela)
+    // =====================================================================
+
+    private void Focus_Click(object sender, RoutedEventArgs e) => _c.ToggleFocusCountdown();
+
+    private void ForgetTarget_Click(object sender, RoutedEventArgs e) => _c.ClearTarget();
+
+    private void OnFocusChanged()
+    {
+        int n = _c.FocusCountdown;
+        FocusButton.Content = n > 0 ? $"⏳ Troque para o jogo… {n}  (clique p/ cancelar)" : "🎯 Focar (5 s)";
+
+        if (n == 0 && _c.FocusMessage != null)
+        {
+            LoadOptions(); // o executável pode ter sido adicionado à lista
+            if (_c.FocusMessageIsError && IsVisible)
+                MessageBox.Show(_c.FocusMessage, "GtaviControl", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        UpdateTargetText();
+    }
+
+    private void UpdateTargetText()
+    {
+        if (_c.FocusCountdown > 0)
+        {
+            TargetText.Text = $"Troque para a janela do jogo agora. Faltam {_c.FocusCountdown} s…";
+            TargetText.Foreground = (System.Windows.Media.Brush)FindResource("WarnBrush");
+            return;
+        }
+        if (_c.Host.HasTarget)
+        {
+            TargetText.Text = "🎯 Alvo: " + _c.Host.TargetDescription;
+            TargetText.Foreground = (System.Windows.Media.Brush)FindResource("AccentBrush");
+        }
+        else
+        {
+            TargetText.Text = "Nenhuma janela-alvo definida. O app usa a lista de executáveis da aba Opções.";
+            TargetText.Foreground = (System.Windows.Media.Brush)FindResource("DimBrush");
+        }
+        ForgetTargetButton.IsEnabled = _c.Host.HasTarget;
+    }
 
     private string? _driverStatus;
     private bool _installingDriver;

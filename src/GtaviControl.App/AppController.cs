@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows.Threading;
 using GtaviControl.Core;
 using GtaviControl.Input;
 using GtaviControl.Output;
@@ -149,6 +150,92 @@ public sealed class AppController : IDisposable
         var dto = CloneProfile();
         dto.Mouse = settings.Clone();
         ApplyProfile(dto);
+    }
+
+    // ---------------- Focar (alvo pela janela) ----------------
+
+    private DispatcherTimer? _focusTimer;
+
+    /// <summary>Segundos restantes da contagem do "Focar" (0 = sem contagem).</summary>
+    public int FocusCountdown { get; private set; }
+    /// <summary>Mensagem do último "Focar" (exibida por alguns segundos no overlay).</summary>
+    public string? FocusMessage { get; private set; }
+    public bool FocusMessageIsError { get; private set; }
+    public DateTime FocusMessageUntil { get; private set; }
+    /// <summary>Disparado (na thread da UI) a cada passo da contagem e ao terminar.</summary>
+    public event Action? FocusChanged;
+
+    /// <summary>Inicia a contagem; no fim, a janela em foco vira o alvo. Chamar de novo cancela.</summary>
+    public void ToggleFocusCountdown(int seconds = 5)
+    {
+        if (FocusCountdown > 0) { CancelFocusCountdown(); return; }
+        FocusCountdown = seconds;
+        FocusMessage = null;
+        _focusTimer ??= CreateFocusTimer();
+        _focusTimer.Start();
+        FocusChanged?.Invoke();
+    }
+
+    public void CancelFocusCountdown()
+    {
+        _focusTimer?.Stop();
+        FocusCountdown = 0;
+        FocusChanged?.Invoke();
+    }
+
+    private DispatcherTimer CreateFocusTimer()
+    {
+        var t = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromSeconds(1) };
+        t.Tick += (_, _) =>
+        {
+            FocusCountdown--;
+            if (FocusCountdown <= 0)
+            {
+                t.Stop();
+                FocusCountdown = 0;
+                var (ok, message) = CaptureForegroundAsTarget();
+                FocusMessage = message;
+                FocusMessageIsError = !ok;
+                FocusMessageUntil = DateTime.UtcNow.AddSeconds(5);
+            }
+            FocusChanged?.Invoke();
+        };
+        return t;
+    }
+
+    /// <summary>Usa a janela em foco agora como alvo do mapeamento.</summary>
+    public (bool Ok, string Message) CaptureForegroundAsTarget()
+    {
+        var w = InputHost.GetForegroundInfo();
+        if (w.Handle == IntPtr.Zero)
+            return (false, "Nenhuma janela estava em foco. Tente de novo.");
+        if (w.ProcessId == (uint)Environment.ProcessId)
+            return (false, "Você continuou na janela do GtaviControl. Clique em Focar e troque para o jogo antes de acabar a contagem.");
+
+        Host.SetTarget(w);
+        Engine.RequestEnabled(true);
+        Host.Wake();
+
+        if (!w.IsProtected && w.ProcessName.Length > 0 &&
+            !Settings.ProcessNames.Contains(w.ProcessName, StringComparer.OrdinalIgnoreCase))
+        {
+            var s = Settings.Clone();
+            s.ProcessNames.Add(w.ProcessName);
+            ApplySettings(s);
+        }
+
+        Log.Write("Alvo definido: " + Host.TargetDescription);
+        string msg = "Alvo: " + Host.TargetDescription;
+        if (w.IsProtected && !Environment.IsPrivilegedProcess)
+            msg += " — o jogo roda como administrador: abra o GtaviControl como administrador também.";
+        return (true, msg);
+    }
+
+    public void ClearTarget()
+    {
+        Host.ClearTarget();
+        FocusMessage = null;
+        FocusChanged?.Invoke();
     }
 
     // ---------------- Estado ----------------

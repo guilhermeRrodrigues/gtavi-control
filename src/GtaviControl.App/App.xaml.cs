@@ -105,19 +105,46 @@ public partial class App : Application
         if (!_controller.Settings.StartMinimized) _main.Show();
     }
 
+    /// <summary>Renderiza a janela num PNG (usado no CI para conferir o visual).</summary>
+    private static void SaveScreenshot(Window w, string path)
+    {
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+        var root = (FrameworkElement)w.Content;
+        double dpi = System.Windows.Media.VisualTreeHelper.GetDpi(w).PixelsPerInchX;
+        int width = (int)Math.Ceiling(root.ActualWidth * dpi / 96), height = (int)Math.Ceiling(root.ActualHeight * dpi / 96);
+        if (width <= 0 || height <= 0) return;
+        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(width, height, dpi, dpi, System.Windows.Media.PixelFormats.Pbgra32);
+        var bg = new System.Windows.Media.DrawingVisual();
+        using (var dc = bg.RenderOpen())
+            dc.DrawRectangle(w.Background, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+        bmp.Render(bg);
+        bmp.Render(root);
+        var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+        using var f = System.IO.File.Create(path);
+        enc.Save(f);
+    }
+
     private void RunSmokeTest()
     {
         try
         {
             // Visita todas as abas para materializar todo o XAML.
             var tabs = _main!.Tabs;
+            string? shots = Environment.GetEnvironmentVariable("GTAVI_SMOKE_SHOTS");
             for (int i = 0; i < tabs.Items.Count; i++)
             {
                 tabs.SelectedIndex = i;
                 _main.UpdateLayout();
                 Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+                if (!string.IsNullOrEmpty(shots)) SaveScreenshot(_main, System.IO.Path.Combine(shots, $"tab{i}.png"));
             }
             _overlay?.SetStatus(true, true, "teste");
+            var (ok, msg) = _controller!.CaptureForegroundAsTarget();
+            Log.Write($"Smoke Focar: {(ok ? "alvo definido" : "sem alvo")} — {msg}");
+            _controller.ClearTarget();
+            _controller.ToggleFocusCountdown();
+            _controller.CancelFocusCountdown();
             Console.WriteLine("SMOKE TEST OK");
             Log.Write("Smoke test OK");
             ExitApp();
@@ -133,11 +160,18 @@ public partial class App : Application
     private void UpdateOverlay()
     {
         if (_controller == null || _overlay == null) return;
-        bool want = _controller.Settings.ShowOverlay;
+        bool focusing = _controller.FocusCountdown > 0 ||
+                        (_controller.FocusMessage != null && DateTime.UtcNow < _controller.FocusMessageUntil);
+        bool want = _controller.Settings.ShowOverlay || focusing; // a contagem aparece mesmo com o overlay desligado
         if (want && !_overlay.IsVisible) _overlay.Show();
         if (!want && _overlay.IsVisible) _overlay.Hide();
         var eng = _controller.Engine;
-        _overlay.SetStatus(eng.Effective, eng.Enabled, eng.ContextName);
+        if (_controller.FocusCountdown > 0)
+            _overlay.SetMessage($"🎯 GtaviControl · Focando na janela em foco em {_controller.FocusCountdown}…", true);
+        else if (_controller.FocusMessage != null && DateTime.UtcNow < _controller.FocusMessageUntil)
+            _overlay.SetMessage((_controller.FocusMessageIsError ? "⚠ " : "🎯 ") + _controller.FocusMessage, _controller.FocusMessageIsError);
+        else
+            _overlay.SetStatus(eng.Effective, eng.Enabled, eng.ContextName);
         if (_tray != null)
         {
             string text = $"GtaviControl — {(eng.Effective ? "ATIVO" : eng.Enabled ? "aguardando jogo" : "pausado")} · {eng.ContextName}";
@@ -150,6 +184,7 @@ public partial class App : Application
     {
         var menu = new System.Windows.Forms.ContextMenuStrip();
         menu.Items.Add("Abrir", null, (_, _) => ShowMain());
+        menu.Items.Add("🎯 Focar (5 s)", null, (_, _) => _controller?.ToggleFocusCountdown());
         menu.Items.Add("Ativar / Pausar (F12)", null, (_, _) => _controller?.Toggle());
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         menu.Items.Add("Sair", null, (_, _) => ExitApp());

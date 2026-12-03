@@ -13,7 +13,7 @@ O app cria um **controle Xbox virtual** (via ViGEmBus) e traduz suas teclas e o 
    - O instalador coloca o app em *Arquivos de Programas*, cria atalhos e **instala o driver ViGEmBus 1.22 automaticamente** se ele ainda não estiver no PC.
    - Se o Windows pedir, reinicie o PC.
 2. Abra o **GtaviControl**. A aba **Status** deve mostrar "✅ Conectado".
-3. Na aba **Opções**, confira o **nome do executável do jogo**. Ele ainda não é oficial: veja no Gerenciador de Tarefas com o jogo aberto.
+3. Abra o jogo, volte ao GtaviControl e clique em **🎯 Focar (5 s)** (aba Status ou ícone da bandeja). Troque para a janela do jogo antes de acabar a contagem: a janela em foco no fim da contagem vira o alvo. O nome do executável também é salvo em **Opções**, e nas próximas vezes o jogo é reconhecido sozinho.
 4. Calibre a mira na aba **Mouse / Mira**.
 5. Siga a aba **Checklist de teste** (ou [`docs/CHECKLIST.md`](docs/CHECKLIST.md)).
 
@@ -29,7 +29,7 @@ Requisitos: Windows 10/11 x64. Se o jogo rodar como administrador, abra o GtaviC
 | **F** | Entra no veículo e troca o contexto para *Veículo* ao soltar. No veículo, sai e volta para *A pé* |
 | **F6** ou **`** / **F8** / **F7** | Força *A pé* / *Veículo* / *Aeronave* |
 
-O mapeamento só funciona com o jogo em foco. Um indicador no canto da tela mostra o estado e o contexto.
+O mapeamento só funciona com o jogo em foco: a janela escolhida com **🎯 Focar** ou um executável da lista em Opções. Um indicador no canto da tela mostra o estado, o contexto e a contagem do Focar.
 
 ### A pé (inclui combate, corpo a corpo, natação e paraquedas)
 | Tecla | Controle | Ação |

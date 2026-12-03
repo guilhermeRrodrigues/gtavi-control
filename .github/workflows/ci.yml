@@ -26,7 +26,16 @@ jobs:
 
       - name: Smoke test da interface (sem driver)
         shell: pwsh
+        env:
+          GTAVI_SMOKE_SHOTS: ${{ github.workspace }}/screenshots
         run: ./build/smoke.ps1 -Exe src/GtaviControl.App/bin/Release/net10.0-windows/GtaviControl.exe
+
+      - name: Prints das abas
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/
+          if-no-files-found: warn
 
       - name: Gerar instalador e zip
         shell: pwsh

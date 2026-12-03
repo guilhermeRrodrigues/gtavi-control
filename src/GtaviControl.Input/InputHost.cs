@@ -55,6 +55,11 @@ public sealed unsafe class InputHost : IDisposable
     private volatile bool _gameFocused;
     private volatile bool _protectedForeground;
 
+    // Alvo escolhido pelo botão "Focar" (janela específica)
+    private volatile IntPtr _targetHwnd;
+    private volatile uint _targetPid;
+    private volatile string _targetDescription = "";
+
     public InputHost(MapperEngine engine, InputHostOptions options, LatencyHistogram latency)
     {
         _engine = engine;
@@ -70,6 +75,46 @@ public sealed unsafe class InputHost : IDisposable
     public string? StartError => _startError;
     public bool IsRunning => _thread is { IsAlive: true };
     public bool SuppressingKeys => _suppress;
+
+    /// <summary>Há uma janela-alvo definida pelo botão "Focar"?</summary>
+    public bool HasTarget => _targetHwnd != IntPtr.Zero;
+    /// <summary>Descrição da janela-alvo ("Jogo.exe — Título").</summary>
+    public string TargetDescription => _targetDescription;
+
+    /// <summary>Informações da janela em foco agora (qualquer thread).</summary>
+    public static WindowInfo GetForegroundInfo()
+    {
+        IntPtr hwnd = GetForegroundWindow();
+        if (hwnd == IntPtr.Zero) return new WindowInfo(IntPtr.Zero, 0, "", "", false);
+        GetWindowThreadProcessId(hwnd, out uint pid);
+        string name = ProcessName(pid, out bool prot);
+        return new WindowInfo(hwnd, pid, name, WindowTitle(hwnd), prot);
+    }
+
+    /// <summary>Define a janela-alvo: o mapeamento fica ativo quando ela (ou outra janela do mesmo processo) está em foco.</summary>
+    public void SetTarget(WindowInfo w)
+    {
+        _targetPid = w.ProcessId;
+        _targetHwnd = w.Handle;
+        string name = w.IsProtected ? "(processo elevado)" : w.ProcessName;
+        _targetDescription = string.IsNullOrWhiteSpace(w.Title) ? name : $"{name} — \"{w.Title}\"";
+        Wake();
+    }
+
+    public void ClearTarget()
+    {
+        _targetHwnd = IntPtr.Zero;
+        _targetPid = 0;
+        _targetDescription = "";
+        Wake();
+    }
+
+    private static string WindowTitle(IntPtr hwnd)
+    {
+        char* buf = stackalloc char[256];
+        int n = GetWindowTextW(hwnd, buf, 256);
+        return n > 0 ? new string(buf, 0, n) : "";
+    }
 
     public void Start()
     {
@@ -301,7 +346,10 @@ public sealed unsafe class InputHost : IDisposable
             name = ProcessName(pid, out prot);
         }
         var opts = _options;
-        bool focused = opts.AlwaysActive || (pid != (uint)_ownPid && name.Length > 0 && _processNames.Contains(name));
+        bool isOwn = pid == (uint)_ownPid;
+        bool isTarget = !isOwn && hwnd != IntPtr.Zero &&
+                        (hwnd == _targetHwnd || (_targetPid != 0 && pid == _targetPid));
+        bool focused = opts.AlwaysActive || isTarget || (!isOwn && name.Length > 0 && _processNames.Contains(name));
         _foregroundProcess = prot ? "(processo protegido/elevado)" : name;
         _protectedForeground = prot;
         _gameFocused = focused;
@@ -467,3 +515,6 @@ public sealed unsafe class InputHost : IDisposable
         _timerArmed = false;
     }
 }
+
+/// <summary>Janela do Windows (para o botão "Focar").</summary>
+public readonly record struct WindowInfo(IntPtr Handle, uint ProcessId, string ProcessName, string Title, bool IsProtected);

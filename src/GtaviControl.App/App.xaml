@@ -5,30 +5,114 @@
     <Application.Resources>
         <SolidColorBrush x:Key="BgBrush" Color="#14171E" />
         <SolidColorBrush x:Key="PanelBrush" Color="#1E222B" />
+        <SolidColorBrush x:Key="ControlBrush" Color="#2B3140" />
+        <SolidColorBrush x:Key="ControlHoverBrush" Color="#39415A" />
+        <SolidColorBrush x:Key="BorderBrush" Color="#3A4256" />
         <SolidColorBrush x:Key="AccentBrush" Color="#F55D9C" />
+        <SolidColorBrush x:Key="AccentDarkBrush" Color="#C23A74" />
         <SolidColorBrush x:Key="TextBrush" Color="#E6E8EE" />
         <SolidColorBrush x:Key="DimBrush" Color="#8A92A6" />
         <SolidColorBrush x:Key="WarnBrush" Color="#FFB547" />
+        <SolidColorBrush x:Key="DarkTextBrush" Color="#14171E" />
 
-        <Style TargetType="TextBlock">
+        <!--
+            IMPORTANTE: não existe estilo implícito de TextBlock aqui. Estilos implícitos de TextBlock
+            no nível da Application entram nos templates dos controles (abas, ComboBox, etc.) e deixavam
+            texto claro sobre fundo claro. A cor do texto vem de TextElement.Foreground nas janelas.
+        -->
+
+        <!-- Botão escuro (hover/pressionado sem o azul-claro padrão do Windows) -->
+        <Style TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="Background" Value="{StaticResource ControlBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="Margin" Value="0,0,8,0" />
             <Setter Property="FontSize" Value="13" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.92" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentDarkBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
+
+        <!-- Abas escuras e legíveis -->
+        <Style TargetType="TabItem">
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="16,8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Bd" Background="{StaticResource PanelBrush}" CornerRadius="8,8,0,0" Margin="0,0,4,0"
+                                BorderThickness="0,0,0,3" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter x:Name="Content" ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True" TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TabControl">
+            <Setter Property="Background" Value="{StaticResource BgBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0,6,0,0" />
+        </Style>
+
         <Style TargetType="CheckBox">
             <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
             <Setter Property="Margin" Value="0,4" />
         </Style>
-        <Style TargetType="Button">
-            <Setter Property="Padding" Value="12,5" />
-            <Setter Property="Margin" Value="0,0,8,0" />
-            <Setter Property="Background" Value="#2B3140" />
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-            <Setter Property="BorderBrush" Value="#3A4256" />
+
+        <!-- Controles de entrada no visual padrão (claro), com texto escuro sempre legível -->
+        <Style TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{StaticResource DarkTextBrush}" />
         </Style>
-        <Style TargetType="TabItem">
-            <Setter Property="Padding" Value="14,6" />
-            <Setter Property="FontSize" Value="13" />
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource DarkTextBrush}" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Foreground" Value="{StaticResource DarkTextBrush}" />
         </Style>
     </Application.Resources>
 </Application>

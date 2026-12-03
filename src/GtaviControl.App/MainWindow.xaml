@@ -6,6 +6,9 @@
         Title="GtaviControl — teclado e mouse → controle Xbox (GTA VI)"
         Width="1100" Height="760" MinWidth="900" MinHeight="600"
         Background="{StaticResource BgBrush}"
+        TextElement.Foreground="{StaticResource TextBrush}"
+        TextElement.FontFamily="Segoe UI"
+        TextElement.FontSize="13"
         WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
@@ -21,12 +24,12 @@
             <sys:String>left</sys:String>
             <sys:String>right</sys:String>
         </x:Array>
-        <Style x:Key="H1" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Style x:Key="H1" TargetType="TextBlock">
             <Setter Property="FontSize" Value="18" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
-        <Style x:Key="Dim" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Style x:Key="Dim" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource DimBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
@@ -38,7 +41,7 @@
         </Style>
     </Window.Resources>
 
-    <TabControl x:Name="Tabs" Margin="10" Background="{StaticResource BgBrush}" BorderThickness="0">
+    <TabControl x:Name="Tabs" Margin="10">
 
         <!-- ============================ STATUS ============================ -->
         <TabItem Header="Status">
@@ -74,6 +77,19 @@
                                            Text="Troca automática: F (soltar) entra/sai do veículo. Correção manual: F6 ou ` = A pé · F8 = Veículo · F7 = Aeronave. F12 liga/desliga." />
                             </StackPanel>
                         </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H1}" Text="Janela do jogo" />
+                            <TextBlock Style="{StaticResource Dim}" Margin="0,0,0,10"
+                                       Text="Clique em Focar, troque para a janela do jogo e espere 5 segundos. A janela que estiver em foco no fim da contagem vira o alvo do mapeamento (o nome do executável também é salvo em Opções para as próximas vezes)." />
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="FocusButton" Content="🎯 Focar (5 s)" FontWeight="Bold" MinWidth="200" Click="Focus_Click" />
+                                <Button x:Name="ForgetTargetButton" Content="Esquecer alvo" Click="ForgetTarget_Click" />
+                            </StackPanel>
+                            <TextBlock x:Name="TargetText" TextWrapping="Wrap" Margin="0,10,0,0" />
+                        </StackPanel>
                     </Border>
 
                     <Border Style="{StaticResource Card}">
